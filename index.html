@@ -1,0 +1,1822 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Träningsdagbok</title>
+
+<!-- PWA / Add to Home Screen -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Träningsdagbok">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1a1510">
+
+<!-- App icon (inline SVG as data URI — no external files needed) -->
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%231a1510'/%3E%3Crect x='60' y='80' width='392' height='352' rx='8' fill='%23f5f0e8'/%3E%3Crect x='60' y='80' width='28' height='352' rx='4' fill='%23ede8dc'/%3E%3Crect x='148' y='80' width='2' height='352' fill='%23b83a2a' opacity='0.4'/%3E%3Ctext x='176' y='210' font-family='Georgia,serif' font-size='88' font-weight='900' fill='%231a1510'%3ET%3C/text%3E%3Ctext x='176' y='295' font-family='Georgia,serif' font-size='52' fill='%236b5e50' font-style='italic'%3Edagbok%3C/text%3E%3Crect x='176' y='318' width='240' height='2' fill='%23d4cabb'/%3E%3Crect x='176' y='340' width='180' height='2' fill='%23d4cabb'/%3E%3Crect x='176' y='362' width='210' height='2' fill='%23d4cabb'/%3E%3C/svg%3E">
+
+<!-- Inline Web App Manifest -->
+<link rel="manifest" href="data:application/json,%7B%22name%22%3A%22Tr%C3%A4ningsdagbok%22%2C%22short_name%22%3A%22Tr%C3%A4ning%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%231a1510%22%2C%22theme_color%22%3A%22%231a1510%22%7D">
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,400;1,700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f5f0e8; --paper2:#ede8dc; --paper3:#e4ddd0;
+  --ink:#1a1510; --ink2:#3d342a; --ink3:#6b5e50;
+  --faded:#a89880; --rule:#d4cabb;
+  --red:#b83a2a; --blue:#2a4a7a; --green:#2a6a3a; --gold:#8a6a20;
+  --serif:'Playfair Display',Georgia,serif;
+  --body:'Crimson Pro',Georgia,serif;
+  --shadow:0 2px 20px rgba(26,21,16,0.12),0 1px 4px rgba(26,21,16,0.08);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--paper2);background-image:radial-gradient(ellipse at 20% 20%,rgba(180,160,120,0.15) 0%,transparent 60%),radial-gradient(ellipse at 80% 80%,rgba(160,140,100,0.1) 0%,transparent 60%);min-height:100vh;font-family:var(--body);color:var(--ink);}
+.app{display:flex;height:100vh;overflow:hidden;}
+
+/* SPINE */
+.spine{width:64px;background:var(--ink);display:flex;flex-direction:column;align-items:center;padding:24px 0;gap:6px;flex-shrink:0;}
+.spine-title{writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--serif);font-size:11px;letter-spacing:4px;color:rgba(245,240,232,0.4);text-transform:uppercase;flex:1;display:flex;align-items:center;}
+.spine-nav{display:flex;flex-direction:column;gap:4px;width:100%;padding:0 8px;}
+.spine-btn{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:8px;cursor:pointer;font-size:18px;transition:all 0.2s;border:none;background:transparent;color:rgba(245,240,232,0.35);position:relative;}
+.spine-btn:hover{background:rgba(245,240,232,0.1);color:rgba(245,240,232,0.8);}
+.spine-btn.active{background:rgba(245,240,232,0.15);color:#f5f0e8;}
+.spine-btn .tip{position:absolute;left:60px;background:var(--ink);color:var(--paper);font-family:var(--body);font-size:12px;padding:4px 10px;border-radius:4px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity 0.15s;z-index:200;}
+.spine-btn:hover .tip{opacity:1;}
+
+/* PAGES */
+.pages{flex:1;overflow-y:auto;padding:32px;display:flex;justify-content:center;}
+.page{display:none;width:100%;max-width:820px;animation:pgIn 0.25s ease;}
+.page.active{display:block;}
+@keyframes pgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* SHEET */
+.sheet{background:var(--paper);border-radius:2px;box-shadow:var(--shadow),inset 0 0 0 1px rgba(26,21,16,0.06);margin-bottom:24px;position:relative;overflow:hidden;}
+.sheet::before{content:'';position:absolute;left:72px;top:0;bottom:0;width:1px;background:rgba(184,58,42,0.22);}
+.sheet::after{content:'';position:absolute;left:16px;top:0;bottom:0;width:24px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 58px,rgba(26,21,16,0.07) 58px,rgba(26,21,16,0.07) 59px,transparent 59px,transparent 78px);}
+.sheet-inner{padding:28px 32px 28px 88px;}
+
+/* TYPOGRAPHY */
+.book-title{font-family:var(--serif);font-size:40px;font-weight:900;line-height:1;letter-spacing:-1px;}
+.book-title em{font-style:italic;color:var(--ink3);font-weight:700;}
+.book-sub{font-family:var(--body);font-size:14px;color:var(--faded);margin-top:6px;font-style:italic;}
+
+/* DATE NAV */
+.date-nav{display:flex;align-items:center;gap:10px;margin:20px 0 6px;padding:12px 0;border-top:1px solid var(--rule);border-bottom:2px solid var(--ink);}
+.dnav-btn{background:none;border:1px solid var(--rule);color:var(--ink3);cursor:pointer;border-radius:4px;width:32px;height:32px;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all 0.15s;}
+.dnav-btn:hover:not(:disabled){background:var(--ink);color:var(--paper);border-color:var(--ink);}
+.dnav-btn:disabled{opacity:0.25;cursor:default;}
+.date-display{font-family:var(--serif);font-size:20px;font-weight:700;flex:1;}
+.date-display .wd{color:var(--red);font-style:italic;font-weight:400;font-size:16px;margin-right:8px;}
+.today-btn{font-family:var(--body);font-size:12px;color:var(--faded);background:none;border:1px solid var(--rule);border-radius:4px;padding:4px 10px;cursor:pointer;transition:all 0.15s;}
+.today-btn:hover{color:var(--ink);border-color:var(--ink3);}
+
+/* BADGES */
+.s-badge{display:inline-flex;align-items:center;font-size:10px;letter-spacing:2px;text-transform:uppercase;padding:3px 10px;border-radius:2px;font-family:var(--body);font-weight:600;}
+.b-gym{background:rgba(42,74,122,0.12);color:var(--blue);border:1px solid rgba(42,74,122,0.2);}
+.b-hemma{background:rgba(42,106,58,0.1);color:var(--green);border:1px solid rgba(42,106,58,0.2);}
+.b-vila{background:rgba(107,94,80,0.1);color:var(--faded);border:1px solid var(--rule);}
+
+/* MUSCLE TAGS */
+.muscle-wrap{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 4px;}
+.muscle-tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 10px;border-radius:12px;background:rgba(138,106,32,0.1);color:var(--gold);border:1px solid rgba(138,106,32,0.25);font-family:var(--body);cursor:default;}
+.muscle-tag .rm-tag{background:none;border:none;color:var(--gold);cursor:pointer;font-size:13px;line-height:1;padding:0;opacity:0.6;transition:opacity 0.1s;}
+.muscle-tag .rm-tag:hover{opacity:1;}
+.muscle-add-wrap{position:relative;display:inline-block;}
+.muscle-add-btn{background:none;border:1px dashed rgba(138,106,32,0.4);color:var(--gold);font-family:var(--body);font-size:11px;font-style:italic;padding:3px 10px;border-radius:12px;cursor:pointer;transition:all 0.15s;}
+.muscle-add-btn:hover{background:rgba(138,106,32,0.08);}
+.muscle-dropdown{position:absolute;top:100%;left:0;margin-top:4px;background:var(--paper);border:1px solid var(--rule);border-radius:6px;box-shadow:var(--shadow);min-width:180px;z-index:50;padding:6px 0;display:none;}
+.muscle-dropdown.open{display:block;}
+.muscle-opt{padding:7px 14px;font-size:13px;cursor:pointer;transition:background 0.1s;font-family:var(--body);}
+.muscle-opt:hover{background:var(--paper2);}
+
+/* SEC HEAD */
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin:18px 0 8px;}
+.sec-title{font-family:var(--serif);font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--ink3);font-weight:700;}
+
+/* EXERCISE TABLE */
+.ex-table{width:100%;border-collapse:collapse;}
+.ex-table thead tr{border-bottom:1px solid var(--rule);}
+.ex-table th{font-family:var(--body);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--faded);font-weight:600;padding:6px 8px;text-align:left;}
+.ex-row{border-bottom:1px solid rgba(212,202,187,0.45);transition:background 0.12s;}
+.ex-row:hover{background:rgba(212,202,187,0.2);}
+.ex-cell{padding:8px 8px;font-size:15px;color:var(--ink2);vertical-align:middle;}
+.ex-name-inp{background:transparent;border:none;border-bottom:1px dashed transparent;font-family:var(--body);font-size:15px;color:var(--ink2);width:100%;outline:none;padding:2px 0;transition:border-color 0.15s;}
+.ex-name-inp:hover{border-bottom-color:var(--rule);}
+.ex-name-inp:focus{border-bottom-color:var(--ink3);background:rgba(212,202,187,0.15);border-radius:2px;padding:2px 4px;}
+.ex-reps-inp{background:transparent;border:none;font-family:var(--body);font-size:13px;color:var(--faded);width:80px;outline:none;border-bottom:1px dashed transparent;transition:border-color 0.15s;padding:2px 0;}
+.ex-reps-inp:hover{border-bottom-color:var(--rule);}
+.ex-reps-inp:focus{border-bottom-color:var(--ink3);}
+.w-field{display:inline-flex;align-items:center;gap:4px;justify-content:flex-end;}
+.w-field input{background:rgba(212,202,187,0.3);border:1px solid transparent;border-radius:3px;font-family:var(--body);font-size:18px;font-weight:600;color:var(--ink);width:70px;text-align:right;padding:4px 6px;outline:none;transition:all 0.15s;}
+.w-field input:hover{border-color:var(--rule);}
+.w-field input:focus{background:var(--paper2);border-color:var(--ink3);}
+.w-field input::placeholder{color:var(--rule);font-size:13px;font-style:italic;}
+.w-unit{font-size:11px;color:var(--faded);letter-spacing:1px;}
+
+/* YES/NO TOGGLE */
+.yn-toggle{display:inline-flex;border:1px solid var(--rule);border-radius:4px;overflow:hidden;font-family:var(--body);font-size:12px;}
+.yn-btn{padding:5px 12px;cursor:pointer;background:none;border:none;color:var(--faded);transition:all 0.15s;font-family:var(--body);font-size:12px;letter-spacing:0.5px;}
+.yn-btn.yes.active{background:var(--green);color:#fff;font-weight:600;}
+.yn-btn.no.active{background:rgba(107,94,80,0.15);color:var(--ink3);}
+.yn-btn:not(.active):hover{background:var(--paper2);}
+
+.del-btn{background:none;border:none;color:var(--rule);cursor:pointer;font-size:18px;padding:3px 6px;border-radius:3px;transition:all 0.15s;line-height:1;}
+.del-btn:hover{color:var(--red);background:rgba(184,58,42,0.08);}
+.add-ex-row{display:flex;padding:10px 8px;border-top:1px dashed var(--rule);margin-top:4px;}
+.add-ex-btn{background:none;border:none;font-family:var(--body);font-size:13px;color:var(--faded);cursor:pointer;font-style:italic;transition:color 0.15s;}
+.add-ex-btn:hover{color:var(--ink3);}
+
+/* NOTES */
+.notes-area{width:100%;background:transparent;border:none;border-top:1px solid var(--rule);font-family:var(--body);font-size:14px;font-style:italic;color:var(--ink3);padding:12px 0;outline:none;resize:none;min-height:52px;line-height:1.8;}
+.notes-area::placeholder{color:var(--faded);}
+
+/* SAVE BAR */
+.save-bar{display:flex;align-items:center;justify-content:space-between;padding:14px 0 0;border-top:1px solid var(--rule);margin-top:10px;}
+.btn-ink{background:var(--ink);color:var(--paper);border:none;font-family:var(--body);font-size:13px;letter-spacing:1px;padding:10px 24px;border-radius:3px;cursor:pointer;transition:all 0.15s;}
+.btn-ink:hover{background:var(--ink2);transform:translateY(-1px);}
+.save-st{font-size:12px;color:var(--faded);font-style:italic;}
+.ruled{border:none;border-top:1px solid var(--rule);margin:16px 0;}
+
+/* LOG */
+.log-entry{display:flex;gap:16px;padding:13px 0;border-bottom:1px solid var(--rule);cursor:pointer;transition:all 0.15s;border-radius:3px;}
+.log-entry:hover{background:rgba(212,202,187,0.2);padding:13px 8px;margin:0 -8px;}
+.log-date-col{min-width:100px;}
+.log-date{font-family:var(--serif);font-size:15px;font-weight:700;}
+.log-wd{font-size:12px;color:var(--faded);font-style:italic;}
+.log-names{font-size:14px;color:var(--ink3);}
+.log-wts{font-size:12px;color:var(--faded);margin-top:2px;}
+.log-muscles{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;}
+.log-muscle-tag{font-size:10px;padding:1px 7px;border-radius:8px;background:rgba(138,106,32,0.1);color:var(--gold);border:1px solid rgba(138,106,32,0.2);}
+
+/* STATS */
+.stat-row{display:flex;gap:14px;margin-bottom:16px;flex-wrap:wrap;}
+.stat-card{flex:1;min-width:170px;background:var(--paper);border-radius:2px;box-shadow:var(--shadow);padding:18px 22px;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;}
+.stat-card.red::before{background:var(--red);}
+.stat-card.blue::before{background:var(--blue);}
+.stat-card.green::before{background:var(--green);}
+.s-label{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--faded);margin-bottom:8px;font-family:var(--body);}
+.s-val{font-family:var(--serif);font-size:34px;font-weight:900;line-height:1;}
+.s-sub{font-size:13px;color:var(--faded);font-style:italic;margin-top:4px;}
+.s-delta{font-size:13px;margin-top:4px;font-weight:600;}
+.dp{color:var(--green);} .dn{color:var(--red);}
+.chart-box{background:var(--paper);border-radius:2px;box-shadow:var(--shadow);padding:22px;margin-bottom:16px;}
+.chart-hd{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--rule);}
+.chart-ttl{font-family:var(--serif);font-size:20px;font-weight:700;}
+.c-sel{background:var(--paper2);border:1px solid var(--rule);color:var(--ink);font-family:var(--body);font-size:13px;padding:6px 10px;border-radius:3px;outline:none;cursor:pointer;}
+
+/* MEASURES */
+.mform{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px;}
+.fg{display:flex;flex-direction:column;gap:4px;}
+.flbl{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--faded);font-family:var(--body);}
+.finp{background:var(--paper2);border:1px solid var(--rule);color:var(--ink);font-family:var(--body);font-size:16px;padding:9px 11px;border-radius:3px;outline:none;transition:border-color 0.15s;}
+.finp:focus{border-color:var(--ink3);}
+.mhist-row{display:grid;grid-template-columns:108px repeat(6,1fr) 28px;font-size:13px;padding:8px 0;border-bottom:1px solid rgba(212,202,187,0.45);align-items:center;gap:4px;}
+.mhist-row.hdr{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--faded);}
+.dm-btn{background:none;border:none;color:var(--rule);cursor:pointer;font-size:14px;transition:color 0.15s;}
+.dm-btn:hover{color:var(--red);}
+
+/* PROGRAM */
+.prog-card{background:var(--paper);border-radius:2px;box-shadow:var(--shadow);margin-bottom:14px;overflow:hidden;}
+.prog-hd{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;background:var(--paper3);border-bottom:1px solid var(--rule);}
+.prog-day-name{font-family:var(--serif);font-size:18px;font-weight:700;}
+.prog-body{padding:14px 18px;}
+.prog-ex-row{display:grid;grid-template-columns:1fr 100px 30px;gap:8px;margin-bottom:7px;align-items:center;}
+.pinp{background:var(--paper2);border:1px solid var(--rule);color:var(--ink);font-family:var(--body);font-size:14px;padding:7px 10px;border-radius:3px;outline:none;}
+.pinp:focus{border-color:var(--ink3);}
+.add-pex{background:none;border:1px dashed var(--rule);color:var(--faded);font-family:var(--body);font-size:13px;font-style:italic;padding:7px 14px;border-radius:3px;cursor:pointer;width:100%;margin-top:4px;transition:all 0.15s;}
+.add-pex:hover{border-color:var(--ink3);color:var(--ink3);}
+.ptyp-sel{background:var(--paper);border:1px solid var(--rule);color:var(--ink);font-family:var(--body);font-size:13px;padding:4px 8px;border-radius:3px;outline:none;cursor:pointer;}
+
+/* LIBRARY */
+.lib-cat-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px;}
+.lib-tab{background:none;border:1px solid var(--rule);color:var(--ink3);font-family:var(--body);font-size:12px;padding:5px 14px;border-radius:12px;cursor:pointer;transition:all 0.15s;}
+.lib-tab:hover{border-color:var(--ink3);color:var(--ink);}
+.lib-tab.active{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+.lib-search{width:100%;background:var(--paper2);border:1px solid var(--rule);color:var(--ink);font-family:var(--body);font-size:15px;padding:10px 14px;border-radius:3px;outline:none;margin-bottom:16px;}
+.lib-search:focus{border-color:var(--ink3);}
+.lib-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.lib-card{background:var(--paper);border:1px solid var(--rule);border-radius:4px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;transition:box-shadow 0.15s;}
+.lib-card:hover{box-shadow:0 2px 12px rgba(26,21,16,0.1);}
+.lib-card-name{font-family:var(--serif);font-size:15px;font-weight:700;color:var(--ink);}
+.lib-card-cat{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--faded);}
+.lib-card-actions{display:flex;align-items:center;gap:8px;margin-top:2px;}
+.lib-add-btn{background:var(--ink);color:var(--paper);border:none;font-family:var(--body);font-size:11px;padding:4px 12px;border-radius:3px;cursor:pointer;transition:all 0.15s;letter-spacing:0.5px;}
+.lib-add-btn:hover{background:var(--ink2);}
+.lib-yt-link{display:inline-flex;align-items:center;gap:4px;color:var(--red);font-size:11px;font-family:var(--body);text-decoration:none;border-bottom:1px solid transparent;transition:border-color 0.15s;}
+.lib-yt-link:hover{border-bottom-color:var(--red);}
+.lib-reps{font-size:12px;color:var(--faded);font-style:italic;}
+
+/* LIBRARY EDIT */
+.lib-yt-edit{display:none;flex-direction:column;gap:4px;margin-top:4px;}
+.lib-yt-edit.open{display:flex;}
+.lib-yt-inp{background:var(--paper2);border:1px solid var(--rule);color:var(--ink);font-family:var(--body);font-size:12px;padding:5px 8px;border-radius:3px;outline:none;width:100%;}
+.lib-yt-inp:focus{border-color:var(--ink3);}
+.lib-yt-save{background:var(--green);color:#fff;border:none;font-family:var(--body);font-size:11px;padding:3px 10px;border-radius:3px;cursor:pointer;}
+.lib-edit-btn{background:none;border:none;color:var(--faded);font-size:11px;cursor:pointer;font-family:var(--body);padding:0;transition:color 0.15s;text-decoration:underline;text-underline-offset:2px;}
+.lib-edit-btn:hover{color:var(--ink3);}
+.lib-del-btn{background:none;border:none;color:var(--rule);font-size:16px;cursor:pointer;margin-left:auto;transition:color 0.15s;padding:0 2px;}
+.lib-del-btn:hover{color:var(--red);}
+.lib-new-form{background:var(--paper2);border:1px solid var(--rule);border-radius:4px;padding:16px;margin-bottom:16px;display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:8px;align-items:end;}
+.lib-new-inp{background:var(--paper);border:1px solid var(--rule);color:var(--ink);font-family:var(--body);font-size:13px;padding:7px 10px;border-radius:3px;outline:none;}
+.lib-new-inp:focus{border-color:var(--ink3);}
+.lib-new-lbl{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--faded);font-family:var(--body);display:block;margin-bottom:3px;}
+.lib-new-btn{background:var(--ink);color:var(--paper);border:none;font-family:var(--body);font-size:12px;padding:8px 16px;border-radius:3px;cursor:pointer;white-space:nowrap;}
+.lib-new-btn:hover{background:var(--ink2);}
+.lib-new-toggle{background:none;border:1px dashed var(--rule);color:var(--faded);font-family:var(--body);font-size:13px;font-style:italic;padding:7px 16px;border-radius:3px;cursor:pointer;transition:all 0.15s;margin-bottom:12px;}
+.lib-new-toggle:hover{border-color:var(--ink3);color:var(--ink3);}
+
+/* TREADMILL */
+.tm-intro{font-size:14px;color:var(--ink3);font-style:italic;line-height:1.7;margin-bottom:4px;}
+.tm-programs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px;}
+.tm-card{background:var(--paper);border:1px solid var(--rule);border-radius:4px;overflow:hidden;transition:box-shadow 0.15s;}
+.tm-card:hover{box-shadow:0 2px 14px rgba(26,21,16,0.1);}
+.tm-card-head{padding:12px 16px;border-bottom:1px solid var(--rule);display:flex;align-items:center;justify-content:space-between;}
+.tm-card-name{font-family:var(--serif);font-size:16px;font-weight:700;}
+.tm-card-meta{font-size:11px;color:var(--faded);font-style:italic;}
+.tm-card-diff{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;padding:2px 8px;border-radius:10px;font-family:var(--body);font-weight:600;}
+.diff-easy{background:rgba(42,106,58,0.12);color:var(--green);border:1px solid rgba(42,106,58,0.2);}
+.diff-medium{background:rgba(138,106,32,0.12);color:var(--gold);border:1px solid rgba(138,106,32,0.2);}
+.diff-hard{background:rgba(184,58,42,0.12);color:var(--red);border:1px solid rgba(184,58,42,0.2);}
+.tm-card-body{padding:0;}
+.tm-interval-table{width:100%;border-collapse:collapse;font-size:12px;}
+.tm-interval-table th{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--faded);padding:5px 10px;text-align:left;border-bottom:1px solid var(--rule);font-family:var(--body);}
+.tm-interval-table td{padding:5px 10px;border-bottom:1px solid rgba(212,202,187,0.35);color:var(--ink2);vertical-align:middle;}
+.tm-interval-table tr:last-child td{border-bottom:none;}
+.tm-speed{font-weight:600;font-family:var(--serif);}
+.tm-incline{color:var(--blue);}
+.tm-card-footer{padding:10px 16px;border-top:1px solid var(--rule);display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.tm-done-toggle{display:inline-flex;border:1px solid var(--rule);border-radius:4px;overflow:hidden;}
+.tm-done-btn{padding:5px 14px;cursor:pointer;background:none;border:none;color:var(--faded);font-family:var(--body);font-size:12px;letter-spacing:0.5px;transition:all 0.15s;}
+.tm-done-btn.yes.active{background:var(--green);color:#fff;font-weight:600;}
+.tm-done-btn.no.active{background:rgba(107,94,80,0.12);color:var(--ink3);}
+.tm-done-btn:not(.active):hover{background:var(--paper2);}
+.tm-log-note{font-size:11px;color:var(--green);font-style:italic;}
+.tm-date-row{display:flex;align-items:center;gap:10px;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--rule);}
+.tm-date-lbl{font-family:var(--serif);font-size:16px;font-weight:700;flex:1;}
+.tm-history{margin-top:4px;}
+.tm-hist-row{display:grid;grid-template-columns:110px 1fr 80px;font-size:13px;padding:8px 0;border-bottom:1px solid rgba(212,202,187,0.4);align-items:center;gap:8px;}
+.tm-hist-row.hdr{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--faded);}
+.tm-hist-name{font-family:var(--serif);font-size:13px;font-weight:700;}
+.tm-hist-date{font-size:12px;color:var(--faded);}
+
+/* IMPORT */
+.import-dropzone{border:2px dashed var(--rule);border-radius:8px;padding:40px 24px;text-align:center;cursor:pointer;transition:all 0.2s;background:rgba(212,202,187,0.1);margin-bottom:20px;}
+.import-dropzone:hover,.import-dropzone.drag-over{border-color:var(--ink3);background:rgba(212,202,187,0.25);}
+.import-dropzone-icon{font-size:40px;margin-bottom:10px;}
+.import-dropzone-title{font-family:var(--serif);font-size:18px;font-weight:700;margin-bottom:6px;}
+.import-dropzone-sub{font-size:13px;color:var(--faded);font-style:italic;line-height:1.6;}
+.import-file-input{display:none;}
+.import-progress{background:var(--paper2);border:1px solid var(--rule);border-radius:4px;padding:16px 20px;margin-bottom:16px;display:none;}
+.import-progress-bar-wrap{height:6px;background:var(--rule);border-radius:3px;margin:10px 0;}
+.import-progress-bar{height:100%;background:var(--green);border-radius:3px;transition:width 0.3s;}
+.import-progress-text{font-size:13px;color:var(--ink3);font-style:italic;}
+.import-results{margin-top:4px;}
+.import-result-row{display:grid;grid-template-columns:110px 1fr 80px 80px 60px;gap:8px;font-size:13px;padding:8px 0;border-bottom:1px solid rgba(212,202,187,0.4);align-items:center;}
+.import-result-row.hdr{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--faded);}
+.import-check{width:18px;height:18px;accent-color:var(--green);cursor:pointer;}
+.import-summary{background:rgba(42,106,58,0.08);border:1px solid rgba(42,106,58,0.2);border-radius:4px;padding:14px 18px;margin-bottom:16px;display:none;}
+.import-summary-title{font-family:var(--serif);font-size:16px;font-weight:700;color:var(--green);margin-bottom:4px;}
+.import-summary-sub{font-size:13px;color:var(--ink3);}
+.import-actions{display:flex;gap:10px;align-items:center;margin-top:16px;}
+.btn-secondary{background:none;border:1px solid var(--rule);color:var(--ink3);font-family:var(--body);font-size:13px;padding:9px 20px;border-radius:3px;cursor:pointer;transition:all 0.15s;}
+.btn-secondary:hover{border-color:var(--ink3);color:var(--ink);}
+.import-steps{margin-bottom:24px;}
+.import-step{display:flex;gap:14px;margin-bottom:14px;align-items:flex-start;}
+.import-step-num{width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--paper);font-family:var(--serif);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+.import-step-text{font-size:14px;color:var(--ink3);line-height:1.6;}
+.import-step-text strong{color:var(--ink);font-weight:600;}
+.dist-badge{font-size:11px;color:var(--blue);background:rgba(42,74,122,0.1);padding:1px 7px;border-radius:8px;border:1px solid rgba(42,74,122,0.15);}
+.dur-badge{font-size:11px;color:var(--green);background:rgba(42,106,58,0.08);padding:1px 7px;border-radius:8px;border:1px solid rgba(42,106,58,0.15);}
+
+/* TOAST */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);font-family:var(--body);font-size:13px;font-style:italic;padding:10px 24px;border-radius:3px;opacity:0;transition:all 0.3s;z-index:1000;pointer-events:none;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+::-webkit-scrollbar{width:5px} ::-webkit-scrollbar-track{background:var(--paper2)} ::-webkit-scrollbar-thumb{background:var(--rule);border-radius:3px}
+
+/* PWA SPLASH SCREEN */
+#pwa-splash{position:fixed;inset:0;background:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;transition:opacity 0.6s ease 0.3s;}
+#pwa-splash.hidden{opacity:0;pointer-events:none;}
+.splash-icon{width:96px;height:96px;margin-bottom:24px;animation:splashPop 0.5s cubic-bezier(0.34,1.56,0.64,1) both;}
+.splash-title{font-family:var(--serif);font-size:32px;font-weight:900;color:var(--paper);letter-spacing:-0.5px;animation:splashFade 0.5s ease 0.15s both;}
+.splash-title em{color:rgba(245,240,232,0.5);font-weight:700;}
+.splash-sub{font-family:var(--body);font-size:14px;color:rgba(245,240,232,0.4);font-style:italic;margin-top:8px;animation:splashFade 0.5s ease 0.25s both;}
+@keyframes splashPop{from{opacity:0;transform:scale(0.7)}to{opacity:1;transform:scale(1)}}
+@keyframes splashFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* Safe area for notch/dynamic island */
+body{padding-top:env(safe-area-inset-top,0);}
+.mobile-nav{padding-bottom:env(safe-area-inset-bottom,0);}
+
+@media (max-width: 600px) {
+
+  /* Layout: vertical stack, bottom nav */
+  .app{flex-direction:column-reverse;height:100dvh;overflow:hidden;}
+
+  /* Hide desktop spine */
+  .spine{display:none;}
+
+  /* Bottom navigation bar */
+  .mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--ink);z-index:100;padding:0 0 env(safe-area-inset-bottom,0) 0;border-top:1px solid rgba(245,240,232,0.1);}
+  .mobile-nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px;background:none;border:none;cursor:pointer;color:rgba(245,240,232,0.4);font-size:20px;transition:color 0.15s;min-height:56px;gap:2px;}
+  .mobile-nav-btn .mob-lbl{font-family:var(--body);font-size:9px;letter-spacing:0.5px;text-transform:uppercase;color:inherit;line-height:1;}
+  .mobile-nav-btn.active{color:#f5f0e8;}
+  .mobile-nav-btn.active .mob-lbl{color:#f5f0e8;}
+
+  /* Pages scroll area — leave room for bottom nav */
+  .pages{padding:12px 12px calc(70px + env(safe-area-inset-bottom,0)) 12px;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+
+  /* Sheet — remove ornate margin line decorations on mobile, simplify padding */
+  .sheet::before,.sheet::after{display:none;}
+  .sheet-inner{padding:18px 16px 20px 16px;}
+
+  /* Typography */
+  .book-title{font-size:26px;}
+  .book-sub{font-size:12px;}
+
+  /* Date nav */
+  .date-nav{gap:6px;margin:14px 0 4px;padding:10px 0;}
+  .date-display{font-size:16px;}
+  .date-display .wd{font-size:13px;margin-right:4px;}
+  .dnav-btn{width:38px;height:38px;font-size:18px;}
+  .today-btn{font-size:11px;padding:6px 10px;}
+
+  /* Exercise table — stack into cards on mobile */
+  .ex-table thead{display:none;}
+  .ex-table,.ex-table tbody{display:block;}
+  .ex-row{display:grid;grid-template-columns:1fr auto auto;grid-template-rows:auto auto;gap:4px 8px;padding:10px 0;border-bottom:1px solid rgba(212,202,187,0.45);}
+  .ex-row:hover{background:none;padding:10px 0;}
+  .ex-cell{padding:2px 0;}
+  .ex-cell:nth-child(1){grid-column:1;grid-row:1;}
+  .ex-cell:nth-child(2){grid-column:1;grid-row:2;}
+  .ex-cell:nth-child(3){grid-column:2;grid-row:1/3;display:flex;align-items:center;justify-content:flex-end;}
+  .ex-cell:nth-child(4){grid-column:3;grid-row:1/3;display:flex;align-items:center;}
+  .ex-name-inp{font-size:16px;}
+  .ex-reps-inp{font-size:13px;width:100%;}
+  .w-field input{width:64px;font-size:16px;}
+  .yn-btn{padding:7px 10px;font-size:13px;}
+
+  /* Save bar */
+  .save-bar{flex-direction:row;flex-wrap:wrap;gap:8px;}
+  .btn-ink{padding:12px 20px;font-size:14px;letter-spacing:0.5px;}
+
+  /* Log entries */
+  .log-entry{gap:10px;padding:12px 0;}
+  .log-date-col{min-width:70px;}
+  .log-date{font-size:14px;}
+  .log-wd{font-size:11px;}
+  .log-names{font-size:13px;padding-left:8px!important;}
+
+  /* Stats */
+  .stat-row{flex-direction:column;gap:10px;}
+  .stat-card{min-width:unset;}
+  .s-val{font-size:28px;}
+  .chart-box{padding:14px;}
+  .chart-hd{flex-direction:column;align-items:flex-start;gap:10px;}
+  .c-sel{width:100%;}
+
+  /* Measures form */
+  .mform{grid-template-columns:1fr 1fr;gap:10px;}
+  .mhist-row{grid-template-columns:80px repeat(3,1fr) 28px;font-size:12px;}
+  .mhist-row .mhist-extra{display:none;} /* hide lower-priority columns */
+
+  /* Library */
+  .lib-grid{grid-template-columns:1fr;}
+  .lib-new-form{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto;}
+  .lib-new-btn{grid-column:1/-1;}
+
+  /* Treadmill */
+  .tm-programs{grid-template-columns:1fr;}
+  .tm-date-row{gap:6px;}
+  .tm-date-lbl{font-size:14px;}
+  .tm-interval-table td,.tm-interval-table th{padding:5px 7px;font-size:11px;}
+  .tm-card-footer{flex-direction:column;align-items:flex-start;gap:8px;}
+
+  /* Import */
+  .import-dropzone{padding:28px 16px;}
+  .import-dropzone-icon{font-size:30px;}
+  .import-dropzone-title{font-size:16px;}
+  .import-result-row{grid-template-columns:85px 1fr 60px 28px;gap:6px;}
+  .import-result-row .import-dist{display:none;} /* hide dist col, show in name row instead */
+  .import-result-row.hdr{display:none;}
+  .import-actions{flex-wrap:wrap;}
+  .import-steps{margin-bottom:16px;}
+  .import-step{gap:10px;margin-bottom:12px;}
+
+  /* Program */
+  .prog-ex-row{grid-template-columns:1fr 80px 30px;}
+
+  /* Toast — above bottom nav */
+  .toast{bottom:calc(70px + env(safe-area-inset-bottom,0) + 12px);}
+}
+
+/* Show mobile nav only on mobile */
+.mobile-nav{display:none;}
+@media (max-width: 600px){
+  .mobile-nav{display:flex;}
+}
+</style>
+</head>
+<body>
+
+<!-- PWA SPLASH SCREEN -->
+<div id="pwa-splash">
+  <svg class="splash-icon" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+    <rect width="512" height="512" rx="112" fill="#f5f0e8"/>
+    <rect x="40" y="60" width="28" height="392" rx="4" fill="#ede8dc"/>
+    <rect x="118" y="60" width="2" height="392" fill="#b83a2a" opacity="0.4"/>
+    <text x="138" y="230" font-family="Georgia,serif" font-size="110" font-weight="900" fill="#1a1510">T</text>
+    <text x="138" y="310" font-family="Georgia,serif" font-size="56" fill="#6b5e50" font-style="italic">dagbok</text>
+    <rect x="138" y="334" width="300" height="2" fill="#d4cabb"/>
+    <rect x="138" y="358" width="220" height="2" fill="#d4cabb"/>
+    <rect x="138" y="382" width="260" height="2" fill="#d4cabb"/>
+  </svg>
+  <div class="splash-title">Tränings<em>dagbok</em></div>
+  <div class="splash-sub">Logga, följ, förbättra</div>
+</div>
+
+<div class="app">
+  <aside class="spine">
+    <div class="spine-title">Träningsdagbok</div>
+    <nav class="spine-nav">
+      <button class="spine-btn active" onclick="setPage('today',this)">📖<span class="tip">Dagbok</span></button>
+      <button class="spine-btn" onclick="setPage('log',this)">📋<span class="tip">Logg</span></button>
+      <button class="spine-btn" onclick="setPage('stats',this)">📈<span class="tip">Statistik</span></button>
+      <button class="spine-btn" onclick="setPage('measures',this)">📏<span class="tip">Kroppsmått</span></button>
+      <button class="spine-btn" onclick="setPage('library',this)">📚<span class="tip">Övningsbibliotek</span></button>
+      <button class="spine-btn" onclick="setPage('treadmill',this)">🚶<span class="tip">Gåband</span></button>
+      <button class="spine-btn" onclick="setPage('import',this)">🍎<span class="tip">Apple Health</span></button>
+      <button class="spine-btn" onclick="setPage('program',this)">⚙️<span class="tip">Program</span></button>
+    </nav>
+  </aside>
+
+  <!-- MOBILE BOTTOM NAV -->
+  <nav class="mobile-nav" id="mobile-nav">
+    <button class="mobile-nav-btn active" onclick="setPage('today',this)">📖<span class="mob-lbl">Dagbok</span></button>
+    <button class="mobile-nav-btn" onclick="setPage('log',this)">📋<span class="mob-lbl">Logg</span></button>
+    <button class="mobile-nav-btn" onclick="setPage('stats',this)">📈<span class="mob-lbl">Stats</span></button>
+    <button class="mobile-nav-btn" onclick="setPage('measures',this)">📏<span class="mob-lbl">Mått</span></button>
+    <button class="mobile-nav-btn" onclick="setPage('library',this)">📚<span class="mob-lbl">Bibliotek</span></button>
+    <button class="mobile-nav-btn" onclick="setPage('treadmill',this)">🚶<span class="mob-lbl">Gåband</span></button>
+    <button class="mobile-nav-btn" onclick="setPage('import',this)">🍎<span class="mob-lbl">Health</span></button>
+    <button class="mobile-nav-btn" onclick="setPage('program',this)">⚙️<span class="mob-lbl">Program</span></button>
+  </nav>
+
+  <div class="pages">
+
+    <!-- ═══ DIARY ═══ -->
+    <div class="page active" id="page-today">
+      <div class="sheet"><div class="sheet-inner">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+          <div><div class="book-title">Tränings<em>dagbok</em></div><div class="book-sub">Logga, följ, förbättra</div></div>
+          <div id="badge-wrap"></div>
+        </div>
+
+        <!-- DATE NAV -->
+        <div class="date-nav">
+          <button class="dnav-btn" onclick="shiftDate(-1)">‹</button>
+          <div class="date-display"><span class="wd" id="nav-wd"></span><span id="nav-ds"></span></div>
+          <button class="today-btn" onclick="goToday()">Idag</button>
+          <button class="dnav-btn" id="next-btn" onclick="shiftDate(1)">›</button>
+        </div>
+
+        <!-- MUSCLE GROUPS -->
+        <div class="sec-head" style="margin-top:14px;">
+          <span class="sec-title">Muskelgrupper</span>
+          <span style="font-size:11px;color:var(--faded);font-style:italic;" id="prev-note"></span>
+        </div>
+        <div class="muscle-wrap" id="muscle-wrap">
+          <div class="muscle-add-wrap">
+            <button class="muscle-add-btn" onclick="toggleMuscleDD()" id="muscle-add-btn">+ Lägg till muskelgrupp</button>
+            <div class="muscle-dropdown" id="muscle-dd"></div>
+          </div>
+        </div>
+
+        <!-- EXERCISES -->
+        <div class="sec-head" style="margin-top:6px;">
+          <span class="sec-title">Övningar</span>
+        </div>
+        <table class="ex-table">
+          <thead><tr>
+            <th style="width:36%">Övning</th>
+            <th style="width:15%">Reps/tid</th>
+            <th style="width:35%;text-align:right">Utfört</th>
+            <th style="width:14%"></th>
+          </tr></thead>
+          <tbody id="ex-tbody"></tbody>
+        </table>
+        <div class="add-ex-row"><button class="add-ex-btn" onclick="addEx()">+ Lägg till övning</button></div>
+
+        <hr class="ruled">
+        <textarea class="notes-area" id="s-notes" placeholder="Anteckningar om passet…" rows="2" oninput="dirtyNotes()"></textarea>
+        <div class="save-bar">
+          <span class="save-st" id="save-st">Osparad</span>
+          <button class="btn-ink" onclick="saveSession()">Spara pass</button>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- ═══ LOG ═══ -->
+    <div class="page" id="page-log">
+      <div class="sheet"><div class="sheet-inner">
+        <div class="book-title">Pass<em>logg</em></div>
+        <div class="book-sub">Alla sparade träningspass</div>
+        <hr class="ruled" style="margin-top:16px;">
+        <div id="log-list"></div>
+      </div></div>
+    </div>
+
+    <!-- ═══ STATS ═══ -->
+    <div class="page" id="page-stats">
+      <div class="sheet"><div class="sheet-inner">
+        <div class="book-title">Statistik & <em>Progression</em></div>
+        <div class="book-sub">Spåra viktökning per övning</div>
+        <hr class="ruled" style="margin-top:16px;">
+        <div class="stat-row" id="stats-cards"></div>
+        <div class="chart-box">
+          <div class="chart-hd">
+            <div class="chart-ttl">Viktprogression</div>
+            <select class="c-sel" id="st-ex-sel" onchange="renderStatsChart()"><option value="">— Välj övning —</option></select>
+          </div>
+          <canvas id="st-chart" height="220"></canvas>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- ═══ MEASURES ═══ -->
+    <div class="page" id="page-measures">
+      <div class="sheet"><div class="sheet-inner">
+        <div class="book-title">Kropps<em>mått</em></div>
+        <div class="book-sub">Mät och följ din kropp</div>
+        <hr class="ruled" style="margin-top:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <span class="sec-title">Ny mätning</span>
+          <span style="font-size:12px;color:var(--faded);font-style:italic;" id="m-date-lbl"></span>
+        </div>
+        <div class="mform">
+          <div class="fg"><label class="flbl">Vikt (kg)</label><input class="finp" id="m-weight" type="number" step="0.1" placeholder="70.5"></div>
+          <div class="fg"><label class="flbl">Midja (cm)</label><input class="finp" id="m-waist" type="number" step="0.5" placeholder="80"></div>
+          <div class="fg"><label class="flbl">Höft (cm)</label><input class="finp" id="m-hip" type="number" step="0.5" placeholder="95"></div>
+          <div class="fg"><label class="flbl">Bröst (cm)</label><input class="finp" id="m-chest" type="number" step="0.5" placeholder="100"></div>
+          <div class="fg"><label class="flbl">Lår (cm)</label><input class="finp" id="m-thigh" type="number" step="0.5" placeholder="58"></div>
+          <div class="fg"><label class="flbl">Överarm (cm)</label><input class="finp" id="m-arm" type="number" step="0.5" placeholder="32"></div>
+        </div>
+        <button class="btn-ink" onclick="saveMeasure()" style="margin-bottom:22px;">Spara mätning</button>
+        <hr class="ruled">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <span class="sec-title">Kurva</span>
+          <select class="c-sel" id="m-chart-key" onchange="renderMeasureChart()">
+            <option value="weight">Vikt (kg)</option><option value="waist">Midja (cm)</option>
+            <option value="hip">Höft (cm)</option><option value="chest">Bröst (cm)</option>
+            <option value="thigh">Lår (cm)</option><option value="arm">Arm (cm)</option>
+          </select>
+        </div>
+        <canvas id="m-chart" height="180" style="margin-bottom:20px;"></canvas>
+        <div class="mhist-row hdr"><div>Datum</div><div>Vikt</div><div>Midja</div><div>Höft</div><div class="mhist-extra">Bröst</div><div class="mhist-extra">Lår</div><div class="mhist-extra">Arm</div><div></div></div>
+        <div id="m-hist"></div>
+      </div></div>
+    </div>
+
+    <!-- ═══ LIBRARY ═══ -->
+    <div class="page" id="page-library">
+      <div class="sheet"><div class="sheet-inner">
+        <div class="book-title">Övnings<em>bibliotek</em></div>
+        <div class="book-sub">Bläddra, lär, lägg till i dagens pass</div>
+        <hr class="ruled" style="margin-top:16px;">
+        <button class="lib-new-toggle" onclick="toggleNewForm()" id="lib-new-toggle">+ Lägg till ny övning i biblioteket</button>
+        <div id="lib-new-form-wrap" style="display:none;">
+          <div class="lib-new-form">
+            <div><label class="lib-new-lbl">Namn</label><input class="lib-new-inp" id="ln-name" placeholder="Övningsnamn"></div>
+            <div><label class="lib-new-lbl">Kategori</label>
+              <select class="lib-new-inp" id="ln-cat">
+                <option>Ben</option><option>Bröst</option><option>Rygg</option><option>Axlar</option>
+                <option>Biceps</option><option>Triceps</option><option>Core</option><option>Helkropp</option><option>Kondition</option>
+              </select>
+            </div>
+            <div><label class="lib-new-lbl">Reps/tid</label><input class="lib-new-inp" id="ln-reps" placeholder="3×10"></div>
+            <div><label class="lib-new-lbl">YouTube URL</label><input class="lib-new-inp" id="ln-yt" placeholder="https://youtube.com/..."></div>
+            <button class="lib-new-btn" onclick="addToLibrary()">Spara</button>
+          </div>
+        </div>
+        <input class="lib-search" id="lib-search" placeholder="Sök övning…" oninput="renderLibrary()">
+        <div class="lib-cat-tabs" id="lib-tabs"></div>
+        <div class="lib-grid" id="lib-grid"></div>
+      </div></div>
+    </div>
+
+    <!-- ═══ TREADMILL ═══ -->
+    <div class="page" id="page-treadmill">
+      <div class="sheet"><div class="sheet-inner">
+        <div class="book-title">Gåband med <em>lutning</em></div>
+        <div class="book-sub">Föreslagna pass — markera utfört för att logga automatiskt</div>
+        <hr class="ruled" style="margin-top:16px;">
+
+        <div class="tm-date-row">
+          <button class="dnav-btn" onclick="tmShiftDate(-1)">‹</button>
+          <div class="tm-date-lbl" id="tm-date-lbl"></div>
+          <button class="today-btn" onclick="tmGoToday()">Idag</button>
+          <button class="dnav-btn" onclick="tmShiftDate(1)">›</button>
+        </div>
+
+        <p class="tm-intro">Välj ett pass och markera det som utfört — det sparas direkt i loggen och syns i statistiken under "Gåband".</p>
+        <hr class="ruled">
+
+        <div class="tm-programs" id="tm-programs"></div>
+
+        <div class="sec-head" style="margin-top:8px;">
+          <span class="sec-title">Senaste gåbandspass</span>
+        </div>
+        <div class="tm-hist-row hdr"><div>Datum</div><div>Pass</div><div>Tid</div></div>
+        <div id="tm-history"></div>
+      </div></div>
+    </div>
+
+    <!-- ═══ IMPORT ═══ -->
+    <div class="page" id="page-import">
+      <div class="sheet"><div class="sheet-inner">
+        <div class="book-title">Apple <em>Health</em></div>
+        <div class="book-sub">Importera promenader från din iPhone</div>
+        <hr class="ruled" style="margin-top:16px;">
+
+        <div class="import-steps">
+          <div class="import-step"><div class="import-step-num">1</div><div class="import-step-text">Öppna <strong>Hälsa-appen</strong> på din iPhone och tryck på din profilbild uppe till höger.</div></div>
+          <div class="import-step"><div class="import-step-num">2</div><div class="import-step-text">Scrolla ner och tryck <strong>"Exportera hälsodata"</strong> — du får en ZIP-fil.</div></div>
+          <div class="import-step"><div class="import-step-num">3</div><div class="import-step-text">Packa upp ZIP-filen och dra in filen <strong>export.xml</strong> i rutan nedan (eller klicka för att välja).</div></div>
+        </div>
+
+        <div class="import-dropzone" id="import-dropzone" onclick="document.getElementById('import-file-input').click()">
+          <div class="import-dropzone-icon">🍎</div>
+          <div class="import-dropzone-title">Välj export.xml</div>
+          <div class="import-dropzone-sub">Tryck här för att välja fil, eller dra och släpp<br>Filen lämnar aldrig din enhet — all behandling sker lokalt.</div>
+        </div>
+        <input type="file" id="import-file-input" class="import-file-input" accept=".xml,text/xml">
+
+        <div class="import-progress" id="import-progress">
+          <div class="import-progress-text" id="import-progress-text">Läser fil…</div>
+          <div class="import-progress-bar-wrap"><div class="import-progress-bar" id="import-progress-bar" style="width:0%"></div></div>
+        </div>
+
+        <div class="import-summary" id="import-summary">
+          <div class="import-summary-title" id="import-summary-title"></div>
+          <div class="import-summary-sub" id="import-summary-sub"></div>
+        </div>
+
+        <div id="import-results-wrap" style="display:none;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <span class="sec-title">Hittade promenader</span>
+            <label style="font-size:12px;color:var(--faded);cursor:pointer;display:flex;align-items:center;gap:6px;">
+              <input type="checkbox" id="import-select-all" onchange="toggleSelectAll(this.checked)"> Markera alla
+            </label>
+          </div>
+          <div class="import-result-row hdr">
+            <div>Datum</div><div>Namn</div><div>Distans</div><div>Tid</div><div>Välj</div>
+          </div>
+          <div id="import-results" class="import-results"></div>
+          <div class="import-actions">
+            <button class="btn-ink" onclick="importSelected()">Importera markerade</button>
+            <button class="btn-secondary" onclick="clearImport()">Rensa</button>
+            <span id="import-count-label" style="font-size:12px;color:var(--faded);font-style:italic;"></span>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- ═══ PROGRAM ═══ -->
+    <div class="page" id="page-program">
+      <div class="sheet"><div class="sheet-inner">
+        <div style="display:flex;align-items:flex-end;justify-content:space-between;">
+          <div><div class="book-title">Program<em>mall</em></div><div class="book-sub">Redigera veckoprogrammet</div></div>
+          <button class="btn-ink" onclick="saveProgram()">Spara program</button>
+        </div>
+        <hr class="ruled" style="margin-top:16px;">
+        <div id="prog-editor"></div>
+      </div></div>
+    </div>
+
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+// ═══════════════════════════
+//  EXERCISE LIBRARY DATA
+// ═══════════════════════════
+const LIBRARY = [
+  // BEN
+  {name:'Benpress',cat:'Ben',reps:'3×10',yt:'https://www.youtube.com/watch?v=IZxyjW7MPJQ'},
+  {name:'Knäböj',cat:'Ben',reps:'3×10',yt:'https://www.youtube.com/watch?v=ultWZbUMPL8'},
+  {name:'Bencurl',cat:'Ben',reps:'3×10',yt:'https://www.youtube.com/watch?v=1Tq3QdYUuHs'},
+  {name:'Benspark (leg extension)',cat:'Ben',reps:'3×10',yt:'https://www.youtube.com/watch?v=YyvSfVjQeL0'},
+  {name:'Rumänsk marklyft',cat:'Ben',reps:'3×10',yt:'https://www.youtube.com/watch?v=hCDzSR6bW10'},
+  {name:'Utfall (lunges)',cat:'Ben',reps:'3×10 per ben',yt:'https://www.youtube.com/watch?v=QOVaHwm-Q6U'},
+  {name:'Bulgarian split squat',cat:'Ben',reps:'3×8 per ben',yt:'https://www.youtube.com/watch?v=2C-uNgKwPLE'},
+  {name:'Leg press',cat:'Ben',reps:'3×12',yt:'https://www.youtube.com/watch?v=IZxyjW7MPJQ'},
+  {name:'Vadpress',cat:'Ben',reps:'3×15',yt:'https://www.youtube.com/watch?v=gwLzBJYoWlI'},
+  {name:'Step-up',cat:'Ben',reps:'3×10 per ben',yt:'https://www.youtube.com/watch?v=dQqApCGd5Ss'},
+
+  // BRÖST
+  {name:'Bröstpress (skivstång)',cat:'Bröst',reps:'3×10',yt:'https://www.youtube.com/watch?v=SCVCLChPQZs'},
+  {name:'Bröstpress (hantel)',cat:'Bröst',reps:'3×10',yt:'https://www.youtube.com/watch?v=VmB1G1K7v94'},
+  {name:'Lutande bröstpress',cat:'Bröst',reps:'3×10',yt:'https://www.youtube.com/watch?v=DbFgADa2PL8'},
+  {name:'Bröstkorsning (cable fly)',cat:'Bröst',reps:'3×12',yt:'https://www.youtube.com/watch?v=taI4XduLpTk'},
+  {name:'Push-up',cat:'Bröst',reps:'3×15',yt:'https://www.youtube.com/watch?v=IODxDxX7oi4'},
+  {name:'Dips',cat:'Bröst',reps:'3×10',yt:'https://www.youtube.com/watch?v=2z8JmcrW-As'},
+
+  // RYGG
+  {name:'Latsdrag',cat:'Rygg',reps:'3×10',yt:'https://www.youtube.com/watch?v=CAwf7n6Luuc'},
+  {name:'Rodd (skivstång)',cat:'Rygg',reps:'3×10',yt:'https://www.youtube.com/watch?v=FWJR5Ve8bnQ'},
+  {name:'Rodd (kabel)',cat:'Rygg',reps:'3×10',yt:'https://www.youtube.com/watch?v=GZbfZ033f74'},
+  {name:'Rodd (hantel)',cat:'Rygg',reps:'3×10 per arm',yt:'https://www.youtube.com/watch?v=pYcpY20QaE8'},
+  {name:'Marklyft',cat:'Rygg',reps:'3×5',yt:'https://www.youtube.com/watch?v=op9kVnSso6Q'},
+  {name:'Pull-up / Chins',cat:'Rygg',reps:'3×max',yt:'https://www.youtube.com/watch?v=eGo4IYlbE5g'},
+  {name:'Hyperextension',cat:'Rygg',reps:'3×12',yt:'https://www.youtube.com/watch?v=ph3pddpKzzw'},
+  {name:'Facepull',cat:'Rygg',reps:'3×15',yt:'https://www.youtube.com/watch?v=rep-qVOkqgk'},
+
+  // AXLAR
+  {name:'Militärpress (stående)',cat:'Axlar',reps:'3×10',yt:'https://www.youtube.com/watch?v=2yjwXTZQDDI'},
+  {name:'Sidlyft (hantel)',cat:'Axlar',reps:'3×12',yt:'https://www.youtube.com/watch?v=3VcKaXpzqRo'},
+  {name:'Framlyftet',cat:'Axlar',reps:'3×12',yt:'https://www.youtube.com/watch?v=hRJ6tR5-if0'},
+  {name:'Bakre deltoideumflykt',cat:'Axlar',reps:'3×12',yt:'https://www.youtube.com/watch?v=SA9QKZ1r_oo'},
+  {name:'Arnold press',cat:'Axlar',reps:'3×10',yt:'https://www.youtube.com/watch?v=6Z15_WdXmVw'},
+  {name:'Upright row',cat:'Axlar',reps:'3×10',yt:'https://www.youtube.com/watch?v=Um3AKLkpnSs'},
+
+  // BICEPS
+  {name:'Bicepscurl (skivstång)',cat:'Biceps',reps:'3×10',yt:'https://www.youtube.com/watch?v=ykJmrZ5v0Oo'},
+  {name:'Bicepscurl (hantel)',cat:'Biceps',reps:'3×10',yt:'https://www.youtube.com/watch?v=sAq_ocpRh_I'},
+  {name:'Hammer curl',cat:'Biceps',reps:'3×10',yt:'https://www.youtube.com/watch?v=zC3nLlEvin4'},
+  {name:'Koncentrationscurl',cat:'Biceps',reps:'3×10 per arm',yt:'https://www.youtube.com/watch?v=0AUGkch3tzc'},
+  {name:'Preacher curl',cat:'Biceps',reps:'3×10',yt:'https://www.youtube.com/watch?v=fIWP-FRFNU0'},
+
+  // TRICEPS
+  {name:'Triceps pushdown (kabel)',cat:'Triceps',reps:'3×12',yt:'https://www.youtube.com/watch?v=2-LAMcpzODU'},
+  {name:'Skull crushers',cat:'Triceps',reps:'3×10',yt:'https://www.youtube.com/watch?v=d_KZxkY_0cM'},
+  {name:'Overhead tricepsextension',cat:'Triceps',reps:'3×12',yt:'https://www.youtube.com/watch?v=YbX7Wd8jQ-Q'},
+  {name:'Dips (tricepsfokus)',cat:'Triceps',reps:'3×10',yt:'https://www.youtube.com/watch?v=6kALZikXxLc'},
+  {name:'Close-grip bench press',cat:'Triceps',reps:'3×10',yt:'https://www.youtube.com/watch?v=nEF0bwd3mGM'},
+
+  // CORE / MAG
+  {name:'Planka',cat:'Core',reps:'3×30–60sek',yt:'https://www.youtube.com/watch?v=ASdvN_XEl_c'},
+  {name:'Sidoplanka',cat:'Core',reps:'3×30sek',yt:'https://www.youtube.com/watch?v=_6vjo5yFo1U'},
+  {name:'Dead Bug',cat:'Core',reps:'3×10',yt:'https://www.youtube.com/watch?v=4XLEnwUr1d8'},
+  {name:'Bird Dog',cat:'Core',reps:'3×10',yt:'https://www.youtube.com/watch?v=wiFNA3sqjCA'},
+  {name:'Boklöv (pallof press)',cat:'Core',reps:'3×3min',yt:'https://www.youtube.com/watch?v=AH_QZLm_0-s'},
+  {name:'Sit-up',cat:'Core',reps:'3×15',yt:'https://www.youtube.com/watch?v=1fbU_MkV7NE'},
+  {name:'Hollow hold',cat:'Core',reps:'3×30sek',yt:'https://www.youtube.com/watch?v=LlDNef_Ztsc'},
+  {name:'Russian twist',cat:'Core',reps:'3×20',yt:'https://www.youtube.com/watch?v=wkD8rjkodUI'},
+  {name:'Ab wheel rollout',cat:'Core',reps:'3×10',yt:'https://www.youtube.com/watch?v=yDFE8lJiS2s'},
+  {name:'Hanging leg raise',cat:'Core',reps:'3×10',yt:'https://www.youtube.com/watch?v=hdng3Nm1x_E'},
+
+  // HELKROPP / FUNKTIONELLT
+  {name:'Farmers Walk',cat:'Helkropp',reps:'3×30sek',yt:'https://www.youtube.com/watch?v=Fkzk_RqlYig'},
+  {name:'Kettlebell swing',cat:'Helkropp',reps:'3×15',yt:'https://www.youtube.com/watch?v=YSxHifyI6s8'},
+  {name:'Thrusters',cat:'Helkropp',reps:'3×10',yt:'https://www.youtube.com/watch?v=L219ltL15zk'},
+  {name:'Burpees',cat:'Helkropp',reps:'3×10',yt:'https://www.youtube.com/watch?v=dZgVxmf6jkA'},
+  {name:'Clean & press',cat:'Helkropp',reps:'3×8',yt:'https://www.youtube.com/watch?v=Xm_l8LX6OHU'},
+  {name:'Box jump',cat:'Helkropp',reps:'3×8',yt:'https://www.youtube.com/watch?v=52r_Ul5k03g'},
+
+  // KONDITION
+  {name:'Löpning',cat:'Kondition',reps:'20–40 min',yt:'https://www.youtube.com/watch?v=kVnyY17VS9Y'},
+  {name:'Cykling',cat:'Kondition',reps:'30–60 min',yt:'https://www.youtube.com/watch?v=8UKNHBZBMqk'},
+  {name:'Rodd (ergometer)',cat:'Kondition',reps:'20 min',yt:'https://www.youtube.com/watch?v=q8VhP5xk8bk'},
+  {name:'Intervallträning (HIIT)',cat:'Kondition',reps:'20 min',yt:'https://www.youtube.com/watch?v=ml6cT4AZdqI'},
+  {name:'Hopprep',cat:'Kondition',reps:'3×2 min',yt:'https://www.youtube.com/watch?v=u3zgHI8QnqE'},
+  {name:'Promenad',cat:'Kondition',reps:'30–60 min',yt:'https://www.youtube.com/watch?v=c1Nd8QOK7SA'},
+  {name:'Simning',cat:'Kondition',reps:'30 min',yt:'https://www.youtube.com/watch?v=5HLW2AI1Ink'},
+  {name:'Elliptical',cat:'Kondition',reps:'30 min',yt:'https://www.youtube.com/watch?v=IFU3F5AvVRk'},
+];
+
+const MUSCLE_GROUPS = ['Ben','Bröst','Rygg','Axlar','Biceps','Triceps','Core','Helkropp','Kondition'];
+
+// ═══════════════════════════
+//  DEFAULT PROGRAM
+// ═══════════════════════════
+const DEFAULT_PROGRAM = [
+  {day:'Måndag',type:'Gym',exercises:[{name:'Benpress',reps:'3×10'},{name:'Bencurl',reps:'3×10'},{name:'Benspark',reps:'3×10'},{name:'Boklöv',reps:'3×3min'},{name:'Sidoplanka',reps:'3×30sek'},{name:'Bird Dog',reps:'3×10'},{name:'Promenad',reps:''}]},
+  {day:'Tisdag',type:'Gym',exercises:[{name:'Bröstpress',reps:'3×10'},{name:'Latsdrag',reps:'3×10'},{name:'Rodd',reps:'3×10'},{name:'Boklöv',reps:'3×3min'},{name:'Sidoplanka',reps:'3×30sek'},{name:'Dead Bug',reps:'3×10'},{name:'Promenad',reps:''}]},
+  {day:'Onsdag',type:'Hemma',exercises:[{name:'Sidoplanka',reps:'3×30sek'},{name:'Dead Bug',reps:'3×10'},{name:'Bird Dog',reps:'3×10'},{name:'Promenad',reps:''}]},
+  {day:'Torsdag',type:'Gym',exercises:[{name:'Benpress',reps:'3×10'},{name:'Lats/Rodd',reps:'3×10'},{name:'Farmers Walk',reps:'3×30sek'},{name:'Dead Bug',reps:'3×10'},{name:'Sidoplanka',reps:'3×30sek'},{name:'Bird Dog',reps:'3×10'},{name:'Promenad',reps:''}]},
+  {day:'Fredag',type:'Hemma',exercises:[{name:'Promenad',reps:'30–60 min'}]},
+  {day:'Lördag',type:'Hemma',exercises:[{name:'Promenad',reps:'30–60 min'}]},
+  {day:'Söndag',type:'Hemma',exercises:[{name:'Promenad',reps:'30–60 min'}]},
+];
+
+const DAYS=['Söndag','Måndag','Tisdag','Onsdag','Torsdag','Fredag','Lördag'];
+const MONTHS=['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'];
+
+function ld(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch{return d;}}
+function sv(k,v){localStorage.setItem(k,JSON.stringify(v));}
+
+let program=ld('prog3',DEFAULT_PROGRAM);
+let sessions=ld('sess3',{});
+let measures=ld('meas3',[]);
+
+// ═══════════════════════════
+//  DATE
+// ═══════════════════════════
+let cur=new Date(); cur.setHours(0,0,0,0);
+function dk(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return y+'-'+m+'-'+day;}
+function parseLocal(s){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);}
+function fmtDate(d){return`${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;}
+function shiftDate(n){cur.setDate(cur.getDate()+n);renderDiary();}
+function goToday(){cur=new Date();cur.setHours(0,0,0,0);renderDiary();}
+
+// ═══════════════════════════
+//  NAVIGATION
+// ═══════════════════════════
+let stChart=null,mChart=null;
+function setPage(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.spine-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.mobile-nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if(btn) btn.classList.add('active');
+  // Sync the other nav (desktop vs mobile)
+  const pages=['today','log','stats','measures','library','treadmill','import','program'];
+  const idx=pages.indexOf(id);
+  if(idx>=0){
+    const spineBtn=document.querySelectorAll('.spine-btn')[idx];
+    const mobBtn=document.querySelectorAll('.mobile-nav-btn')[idx];
+    if(spineBtn)spineBtn.classList.add('active');
+    if(mobBtn)mobBtn.classList.add('active');
+  }
+  if(id==='stats')renderStats();
+  if(id==='log')renderLog();
+  if(id==='measures')renderMeasures();
+  if(id==='library')renderLibrary();
+  if(id==='program')renderProgram();
+  if(id==='treadmill')renderTreadmill();
+  if(id==='import')initImportPage();
+  // Scroll to top on page change (mobile)
+  const pagesEl=document.querySelector('.pages');
+  if(pagesEl)pagesEl.scrollTop=0;
+}
+
+// ═══════════════════════════
+//  HELPERS
+// ═══════════════════════════
+function isSekExercise(reps){
+  return /sek/i.test(reps||'') || /min/i.test(reps||'') || /st/i.test(reps||'');
+}
+function isPromenad(name){
+  return /promenad/i.test(name||'');
+}
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+
+// ═══════════════════════════
+//  DIARY
+// ═══════════════════════════
+function getOrInit(dateStr){
+  if(sessions[dateStr])return JSON.parse(JSON.stringify(sessions[dateStr]));
+  const d=parseLocal(dateStr);const dayName=DAYS[d.getDay()];
+  const prog=program.find(p=>p.day===dayName);
+  if(prog)return{exercises:prog.exercises.map(e=>({name:e.name,reps:e.reps,weight:'',done:false})),notes:'',type:prog.type,muscles:[]};
+  return{exercises:[],notes:'',type:'Vila',muscles:[]};
+}
+
+let dirty=null;
+
+function renderDiary(){
+  const key=dk(cur);
+  const dayName=DAYS[cur.getDay()];
+  const isFuture=false; // allow viewing future days (upcoming week planning)
+  document.getElementById('nav-wd').textContent=dayName;
+  document.getElementById('nav-ds').textContent=fmtDate(cur);
+  document.getElementById('next-btn').disabled=false;
+  dirty=getOrInit(key);
+  if(!dirty.muscles)dirty.muscles=[];
+  const tc={Gym:'b-gym',Hemma:'b-hemma',Vila:'b-vila'};
+  document.getElementById('badge-wrap').innerHTML=`<span class="s-badge ${tc[dirty.type]||'b-vila'}">${dirty.type}</span>`;
+  const prevK=prevSameDay(key);
+  document.getElementById('prev-note').textContent=prevK&&sessions[prevK]?`Förra ${dayName.toLowerCase()}: ${fmtDate(parseLocal(prevK))}`:'';
+  document.getElementById('save-st').textContent=sessions[key]?`Sparat ${sessions[key].savedAt||''}`:'Osparad';
+  document.getElementById('s-notes').value=dirty.notes||'';
+  renderMuscleTags();
+  renderExTable();
+}
+
+function prevSameDay(key){
+  const d=parseLocal(key);
+  const keys=Object.keys(sessions).filter(k=>k<key&&parseLocal(k).getDay()===d.getDay()).sort();
+  return keys[keys.length-1]||null;
+}
+
+function getPrevW(name){
+  const key=dk(cur);
+  const keys=Object.keys(sessions).filter(k=>k<key).sort().reverse();
+  for(const k of keys){
+    const ex=(sessions[k].exercises||[]).find(e=>e.name===name&&e.weight);
+    if(ex)return ex.weight;
+  }
+  return null;
+}
+
+// ─── MUSCLE TAGS ───
+function renderMuscleTags(){
+  const wrap=document.getElementById('muscle-wrap');
+  let tagsHtml=(dirty.muscles||[]).map(m=>
+    `<span class="muscle-tag">${m}<button class="rm-tag" onclick="removeMuscleDirty('${esc(m)}')">×</button></span>`
+  ).join('');
+  const addAvail=MUSCLE_GROUPS.filter(g=>!(dirty.muscles||[]).includes(g));
+  const ddHtml=addAvail.map(g=>`<div class="muscle-opt" onclick="addMuscleDirty('${esc(g)}')">${g}</div>`).join('');
+  wrap.innerHTML=tagsHtml+`<div class="muscle-add-wrap">
+    <button class="muscle-add-btn" onclick="toggleMuscleDD()" id="muscle-add-btn">+ Muskelgrupp</button>
+    <div class="muscle-dropdown" id="muscle-dd">${ddHtml}</div>
+  </div>`;
+}
+function toggleMuscleDD(){
+  const dd=document.getElementById('muscle-dd');
+  dd.classList.toggle('open');
+}
+function addMuscleDirty(g){
+  if(!dirty.muscles)dirty.muscles=[];
+  if(!dirty.muscles.includes(g))dirty.muscles.push(g);
+  renderMuscleTags();
+}
+function removeMuscleDirty(g){
+  dirty.muscles=(dirty.muscles||[]).filter(m=>m!==g);
+  renderMuscleTags();
+}
+// close dropdown on outside click
+document.addEventListener('click',e=>{
+  const dd=document.getElementById('muscle-dd');
+  if(dd&&dd.classList.contains('open')&&!e.target.closest('.muscle-add-wrap'))dd.classList.remove('open');
+});
+
+// ─── EXERCISE TABLE ───
+function renderExTable(){
+  const tbody=document.getElementById('ex-tbody');
+  let html='';
+  dirty.exercises.forEach((ex,i)=>{
+    const isSek=isSekExercise(ex.reps);
+    const isProm=isPromenad(ex.name);
+    const pw=getPrevW(ex.name);
+    let inputCell='';
+    if(isProm){
+      // Promenad: free-text minutes field
+      inputCell=`<div class="w-field">
+        <input type="number" step="1" min="0" value="${ex.minutes||''}" placeholder="— min"
+          oninput="dirty.exercises[${i}].minutes=this.value"
+          style="width:64px;">
+        <span class="w-unit">min</span>
+      </div>`;
+    } else if(isSek){
+      const isYes=ex.done===true;
+      inputCell=`<div class="yn-toggle">
+        <button class="yn-btn yes ${isYes?'active':''}" onclick="setDone(${i},true)">Ja ✓</button>
+        <button class="yn-btn no ${!isYes?'active':''}" onclick="setDone(${i},false)">Nej</button>
+      </div>`;
+    } else {
+      const ph=pw?`placeholder="${pw}" title="Förra: ${pw} kg"`:`placeholder="— kg"`;
+      inputCell=`<div class="w-field">
+        <input type="number" step="0.5" value="${ex.weight||''}" ${ph} oninput="dirty.exercises[${i}].weight=this.value">
+        <span class="w-unit">kg</span>
+      </div>`;
+    }
+    html+=`<tr class="ex-row">
+      <td class="ex-cell"><input class="ex-name-inp" value="${esc(ex.name)}" placeholder="Övning" oninput="dirty.exercises[${i}].name=this.value;renderExTable()"></td>
+      <td class="ex-cell"><input class="ex-reps-inp" value="${esc(ex.reps)}" placeholder="3×10" oninput="updateReps(${i},this.value)"></td>
+      <td class="ex-cell" style="text-align:right">${inputCell}</td>
+      <td class="ex-cell" style="text-align:right"><button class="del-btn" onclick="delEx(${i})">×</button></td>
+    </tr>`;
+  });
+  tbody.innerHTML=html;
+}
+
+function setDone(i,val){
+  dirty.exercises[i].done=val;
+  renderExTable();
+}
+function updateReps(i,val){
+  dirty.exercises[i].reps=val;
+  // re-render to toggle between weight/done
+  renderExTable();
+}
+function addEx(){
+  dirty.exercises.push({name:'',reps:'',weight:'',done:false});
+  renderExTable();
+  setTimeout(()=>{const ins=document.querySelectorAll('.ex-name-inp');if(ins.length)ins[ins.length-1].focus();},50);
+}
+function delEx(i){dirty.exercises.splice(i,1);renderExTable();}
+function dirtyNotes(){if(dirty)dirty.notes=document.getElementById('s-notes').value;}
+
+function saveSession(){
+  if(!dirty)return;
+  const key=dk(cur);
+  const t=new Date().toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'});
+  dirty.savedAt=t;
+  sessions[key]=JSON.parse(JSON.stringify(dirty));
+  sv('sess3',sessions);
+  document.getElementById('save-st').textContent=`Sparat ${t}`;
+  showToast('Pass sparat ✓');
+}
+
+// ═══════════════════════════
+//  LOG
+// ═══════════════════════════
+function renderLog(){
+  const keys=Object.keys(sessions).sort().reverse();
+  let html='';
+  if(!keys.length){html='<div style="color:var(--faded);font-style:italic;padding:16px 0;">Inga sparade pass ännu.</div>';}
+  else keys.forEach(k=>{
+    const s=sessions[k];const d=parseLocal(k);
+    const names=(s.exercises||[]).filter(e=>e.name).map(e=>e.name).join(', ');
+    const wts=(s.exercises||[]).filter(e=>e.weight&&!isSekExercise(e.reps)&&!isPromenad(e.name)).map(e=>`${e.name} ${e.weight}kg`)
+      .concat((s.exercises||[]).filter(e=>isPromenad(e.name)&&e.minutes).map(e=>`Promenad ${e.minutes}min${e._ahDist?` · ${e._ahDist}km`:''}` ))
+      .join(' · ');
+    const tc={Gym:'b-gym',Hemma:'b-hemma',Vila:'b-vila'};
+    const muscleTags=(s.muscles||[]).map(m=>`<span class="log-muscle-tag">${m}</span>`).join('');
+    html+=`<div class="log-entry" onclick="jumpTo('${k}')">
+      <div class="log-date-col"><div class="log-date">${d.getDate()} ${MONTHS[d.getMonth()]}</div><div class="log-wd">${DAYS[d.getDay()]} ${d.getFullYear()}</div></div>
+      <div style="flex:0;padding-top:2px;"><span class="s-badge ${tc[s.type]||'b-vila'}" style="font-size:9px;">${s.type}</span></div>
+      <div class="log-names" style="flex:1;padding-left:12px;">
+        <div>${names||'—'}</div>
+        ${muscleTags?`<div class="log-muscles">${muscleTags}</div>`:''}
+        <div class="log-wts">${wts}</div>
+        ${s.notes?`<div style="font-style:italic;color:var(--faded);font-size:12px;margin-top:2px;">"${s.notes}"</div>`:''}
+      </div>
+    </div>`;
+  });
+  document.getElementById('log-list').innerHTML=html;
+}
+
+function jumpTo(key){
+  cur=parseLocal(key);cur.setHours(0,0,0,0);
+  document.querySelectorAll('.spine-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.spine-btn')[0].classList.add('active');
+  setPage('today',document.querySelectorAll('.spine-btn')[0]);
+  renderDiary();
+}
+
+// ═══════════════════════════
+//  STATS
+// ═══════════════════════════
+function renderStats(){
+  const exMap={};
+  Object.keys(sessions).sort().forEach(k=>{
+    (sessions[k].exercises||[]).forEach(e=>{
+      // Include weight-based exercises AND treadmill entries (which store max speed as weight)
+      if(e.name&&e.weight&&(!isSekExercise(e.reps)||e._tmId)){
+        if(!exMap[e.name])exMap[e.name]=[];
+        exMap[e.name].push({date:k,w:parseFloat(e.weight)});
+      }
+    });
+  });
+  const sel=document.getElementById('st-ex-sel');
+  const prev=sel.value;
+  sel.innerHTML='<option value="">— Välj övning —</option>'+Object.keys(exMap).map(n=>`<option value="${esc(n)}">${n}</option>`).join('');
+  if(prev&&exMap[prev])sel.value=prev;
+  const total=Object.keys(sessions).length;
+  const exCnt=Object.keys(exMap).length;
+  let bestEx='—',bestGain=0;
+  Object.entries(exMap).forEach(([n,arr])=>{if(arr.length>=2){const g=arr[arr.length-1].w-arr[0].w;if(g>bestGain){bestGain=g;bestEx=n;}}});
+  document.getElementById('stats-cards').innerHTML=`
+    <div class="stat-card red"><div class="s-label">Loggade pass</div><div class="s-val">${total}</div><div class="s-sub">träningspass totalt</div></div>
+    <div class="stat-card blue"><div class="s-label">Övningar loggade</div><div class="s-val">${exCnt}</div><div class="s-sub">unika övningar</div></div>
+    <div class="stat-card green"><div class="s-label">Bäst progression</div><div class="s-val" style="font-size:20px;margin-top:6px;">${bestEx}</div><div class="s-delta dp">${bestGain>0?'+'+bestGain+' kg':''}</div></div>`;
+  renderStatsChart();
+}
+
+function renderStatsChart(){
+  const name=document.getElementById('st-ex-sel').value;
+  const exMap={};
+  Object.keys(sessions).sort().forEach(k=>{
+    (sessions[k].exercises||[]).forEach(e=>{if(e.name&&e.weight&&(!isSekExercise(e.reps)||e._tmId)){if(!exMap[e.name])exMap[e.name]=[];exMap[e.name].push({date:k,w:parseFloat(e.weight)});}});
+  });
+  const data=name?(exMap[name]||[]):[];
+  const labels=data.map(p=>{const d=parseLocal(p.date);return`${d.getDate()}/${d.getMonth()+1}`;});
+  const vals=data.map(p=>p.w);
+  const isTm = name && name.startsWith('Gåband');
+  const yUnit = isTm ? ' km/h' : ' kg';
+  if(stChart)stChart.destroy();
+  const ctx=document.getElementById('st-chart').getContext('2d');
+  stChart=new Chart(ctx,{type:'line',data:{labels:labels.length?labels:['—'],datasets:[{label:name||'',data:vals.length?vals:[null],borderColor:'#2a4a7a',backgroundColor:'rgba(42,74,122,0.08)',pointBackgroundColor:'#2a4a7a',pointRadius:5,tension:0.3,fill:true}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(212,202,187,0.5)'},ticks:{color:'#a89880',font:{family:'Crimson Pro',size:12}}},y:{grid:{color:'rgba(212,202,187,0.5)'},ticks:{color:'#a89880',font:{family:'Crimson Pro',size:12},callback:v=>v+yUnit}}}}});
+}
+
+// ═══════════════════════════
+//  MEASURES
+// ═══════════════════════════
+function saveMeasure(){
+  const m={date:new Date().toLocaleDateString('sv-SE'),weight:parseFloat(document.getElementById('m-weight').value)||null,waist:parseFloat(document.getElementById('m-waist').value)||null,hip:parseFloat(document.getElementById('m-hip').value)||null,chest:parseFloat(document.getElementById('m-chest').value)||null,thigh:parseFloat(document.getElementById('m-thigh').value)||null,arm:parseFloat(document.getElementById('m-arm').value)||null};
+  measures.unshift(m);sv('meas3',measures);
+  ['weight','waist','hip','chest','thigh','arm'].forEach(k=>document.getElementById('m-'+k).value='');
+  renderMeasures();showToast('Mätning sparad ✓');
+}
+function delMeasure(i){measures.splice(i,1);sv('meas3',measures);renderMeasures();}
+
+function renderMeasures(){
+  document.getElementById('m-date-lbl').textContent=new Date().toLocaleDateString('sv-SE',{day:'numeric',month:'long',year:'numeric'});
+  let html='';
+  measures.forEach((m,i)=>{html+=`<div class="mhist-row"><div>${m.date}</div><div>${m.weight||'—'}</div><div>${m.waist||'—'}</div><div>${m.hip||'—'}</div><div class="mhist-extra">${m.chest||'—'}</div><div class="mhist-extra">${m.thigh||'—'}</div><div class="mhist-extra">${m.arm||'—'}</div><div><button class="dm-btn" onclick="delMeasure(${i})">×</button></div></div>`;});
+  document.getElementById('m-hist').innerHTML=html||'<div style="color:var(--faded);font-style:italic;padding:10px 0;font-size:13px;">Inga mätningar ännu.</div>';
+  renderMeasureChart();
+}
+
+function renderMeasureChart(){
+  const key=document.getElementById('m-chart-key').value;
+  const cols={weight:'#b83a2a',waist:'#2a4a7a',hip:'#2a6a3a',chest:'#8a6a20',thigh:'#2a4a7a',arm:'#b83a2a'};
+  const f=measures.filter(m=>m[key]).slice(0,20).reverse();
+  if(mChart)mChart.destroy();
+  const ctx=document.getElementById('m-chart').getContext('2d');
+  mChart=new Chart(ctx,{type:'line',data:{labels:f.length?f.map(m=>m.date):['—'],datasets:[{data:f.length?f.map(m=>m[key]):[null],borderColor:cols[key],backgroundColor:cols[key]+'18',pointBackgroundColor:cols[key],pointRadius:4,tension:0.3,fill:true}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(212,202,187,0.5)'},ticks:{color:'#a89880',font:{family:'Crimson Pro',size:11}}},y:{grid:{color:'rgba(212,202,187,0.5)'},ticks:{color:'#a89880',font:{family:'Crimson Pro',size:11}}}}}});
+}
+
+// ═══════════════════════════
+//  LIBRARY
+// ═══════════════════════════
+// customLib: array of user-added entries, stored in localStorage
+// customEdits: {idx: {yt, name}} overrides for built-in entries (keyed by LIBRARY index)
+// deletedBuiltin: set of LIBRARY indices deleted by user
+
+let customLib = ld('customLib', []);       // user-added exercises
+let customEdits = ld('customEdits', {});   // edits to built-in exercises {libIdx: {yt,name,reps,cat}}
+let deletedBuiltin = ld('deletedBuiltin', []); // array of LIBRARY indices deleted
+
+function getEffectiveLibrary(){
+  // Built-ins minus deleted, with edits applied
+  const builtins = LIBRARY
+    .map((e, i) => ({...e, _builtinIdx: i, _custom: false}))
+    .filter((e, i) => !deletedBuiltin.includes(i))
+    .map(e => {
+      const ed = customEdits[e._builtinIdx];
+      return ed ? {...e, ...ed} : e;
+    });
+  const customs = customLib.map((e, i) => ({...e, _customIdx: i, _custom: true}));
+  return [...builtins, ...customs];
+}
+
+let libCat='Alla';
+let libEditingYt = null; // tracks which card is editing YT
+
+function renderLibrary(){
+  const allEx = getEffectiveLibrary();
+  const cats=['Alla',...new Set(allEx.map(e=>e.cat))];
+  document.getElementById('lib-tabs').innerHTML=cats.map(c=>
+    `<button class="lib-tab ${c===libCat?'active':''}" onclick="setLibCat('${c}')">${c}</button>`
+  ).join('');
+
+  const q=(document.getElementById('lib-search').value||'').toLowerCase();
+  const filtered=allEx.filter(e=>{
+    const catOk=libCat==='Alla'||e.cat===libCat;
+    const qOk=!q||e.name.toLowerCase().includes(q)||e.cat.toLowerCase().includes(q);
+    return catOk&&qOk;
+  });
+
+  if(!filtered.length){
+    document.getElementById('lib-grid').innerHTML='<div style="color:var(--faded);font-style:italic;grid-column:1/-1;padding:16px 0;">Inga övningar hittades.</div>';
+    return;
+  }
+
+  document.getElementById('lib-grid').innerHTML=filtered.map((e,fi)=>{
+    const cardId = e._custom ? `c${e._customIdx}` : `b${e._builtinIdx}`;
+    const isEditingYt = libEditingYt === cardId;
+    const ytSection = e.yt
+      ? `<a class="lib-yt-link" href="${esc(e.yt)}" target="_blank" rel="noopener">▶ YouTube</a>
+         <button class="lib-edit-btn" onclick="startEditYt('${cardId}')">ändra länk</button>`
+      : `<button class="lib-edit-btn" onclick="startEditYt('${cardId}')">+ lägg till länk</button>`;
+    return `<div class="lib-card" id="card-${cardId}">
+      <div style="display:flex;align-items:flex-start;">
+        <div style="flex:1">
+          <div class="lib-card-cat">${esc(e.cat)}</div>
+          <div class="lib-card-name">${esc(e.name)}</div>
+          <div class="lib-reps">${esc(e.reps)}</div>
+        </div>
+        <button class="lib-del-btn" onclick="deleteFromLibrary('${cardId}')" title="Ta bort övning">×</button>
+      </div>
+      <div class="lib-card-actions">
+        <button class="lib-add-btn" onclick="addFromLibrary('${esc(e.name)}','${esc(e.reps)}')">+ Lägg till i pass</button>
+        ${ytSection}
+      </div>
+      <div class="lib-yt-edit ${isEditingYt?'open':''}" id="ytedit-${cardId}">
+        <input class="lib-yt-inp" id="ytinp-${cardId}" value="${esc(e.yt||'')}" placeholder="https://www.youtube.com/watch?v=...">
+        <div style="display:flex;gap:6px;">
+          <button class="lib-yt-save" onclick="saveYt('${cardId}')">Spara länk</button>
+          <button class="lib-edit-btn" onclick="cancelEditYt('${cardId}')">avbryt</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function startEditYt(cardId){
+  libEditingYt = libEditingYt === cardId ? null : cardId;
+  renderLibrary();
+  if(libEditingYt){
+    const inp = document.getElementById('ytinp-'+cardId);
+    if(inp){inp.focus();inp.select();}
+  }
+}
+function cancelEditYt(cardId){libEditingYt=null;renderLibrary();}
+
+function saveYt(cardId){
+  const val = (document.getElementById('ytinp-'+cardId)||{}).value || '';
+  if(cardId.startsWith('b')){
+    const idx = parseInt(cardId.slice(1));
+    if(!customEdits[idx]) customEdits[idx]={};
+    customEdits[idx].yt = val;
+    sv('customEdits', customEdits);
+  } else {
+    const idx = parseInt(cardId.slice(1));
+    customLib[idx].yt = val;
+    sv('customLib', customLib);
+  }
+  libEditingYt=null;
+  renderLibrary();
+  showToast('YouTube-länk sparad ✓');
+}
+
+function deleteFromLibrary(cardId){
+  if(!confirm('Ta bort denna övning från biblioteket?')) return;
+  if(cardId.startsWith('b')){
+    const idx = parseInt(cardId.slice(1));
+    deletedBuiltin.push(idx);
+    sv('deletedBuiltin', deletedBuiltin);
+  } else {
+    const idx = parseInt(cardId.slice(1));
+    customLib.splice(idx, 1);
+    sv('customLib', customLib);
+  }
+  renderLibrary();
+  showToast('Övning borttagen ✓');
+}
+
+function toggleNewForm(){
+  const wrap = document.getElementById('lib-new-form-wrap');
+  const btn = document.getElementById('lib-new-toggle');
+  const open = wrap.style.display === 'none';
+  wrap.style.display = open ? 'block' : 'none';
+  btn.textContent = open ? '− Stäng' : '+ Lägg till ny övning i biblioteket';
+}
+
+function addToLibrary(){
+  const name = document.getElementById('ln-name').value.trim();
+  const cat = document.getElementById('ln-cat').value;
+  const reps = document.getElementById('ln-reps').value.trim();
+  const yt = document.getElementById('ln-yt').value.trim();
+  if(!name){showToast('Ange ett övningsnamn');return;}
+  customLib.push({name, cat, reps: reps||'', yt: yt||''});
+  sv('customLib', customLib);
+  ['ln-name','ln-reps','ln-yt'].forEach(id=>document.getElementById(id).value='');
+  toggleNewForm();
+  libCat = cat;
+  renderLibrary();
+  showToast(`"${name}" tillagd i biblioteket ✓`);
+}
+
+function setLibCat(cat){libCat=cat;renderLibrary();}
+
+function addFromLibrary(name,reps){
+  if(!dirty)dirty=getOrInit(dk(cur));
+  if(!dirty.muscles)dirty.muscles=[];
+  dirty.exercises.push({name,reps,weight:'',done:false});
+  document.querySelectorAll('.spine-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.spine-btn')[0].classList.add('active');
+  setPage('today',document.querySelectorAll('.spine-btn')[0]);
+  renderDiary();
+  showToast(`"${name}" tillagd i passet ✓`);
+}
+
+// ═══════════════════════════
+//  TREADMILL
+// ═══════════════════════════
+
+const TM_PROGRAMS = [
+  {
+    id:'beginner-fat',
+    name:'Fettförbränning – Lätt',
+    diff:'easy',
+    duration:'30 min',
+    desc:'Stadig takt med måttlig lutning. Perfekt för återhämtning och basförbränning.',
+    intervals:[
+      {phase:'Uppvärmning',  min:5,  speed:'4.0', incline:'0%'},
+      {phase:'Arbete',       min:10, speed:'5.0', incline:'4%'},
+      {phase:'Arbete',       min:10, speed:'5.0', incline:'6%'},
+      {phase:'Nedvarvning',  min:5,  speed:'3.5', incline:'0%'},
+    ]
+  },
+  {
+    id:'nordic-walk',
+    name:'Nordic Walking-känsla',
+    diff:'easy',
+    duration:'40 min',
+    desc:'Simulerar utomhuspromenad i kuperad terräng. Bra för leder och kondition.',
+    intervals:[
+      {phase:'Uppvärmning',  min:5,  speed:'4.0', incline:'0%'},
+      {phase:'Kulle upp',    min:5,  speed:'4.5', incline:'6%'},
+      {phase:'Platå',        min:5,  speed:'5.0', incline:'3%'},
+      {phase:'Kulle upp',    min:5,  speed:'4.5', incline:'8%'},
+      {phase:'Platå',        min:5,  speed:'5.0', incline:'3%'},
+      {phase:'Kulle upp',    min:5,  speed:'4.5', incline:'10%'},
+      {phase:'Nedvarvning',  min:10, speed:'3.5', incline:'0%'},
+    ]
+  },
+  {
+    id:'hiit-incline',
+    name:'Intervall med lutning',
+    diff:'medium',
+    duration:'30 min',
+    desc:'Omväxlande hög lutning och vila. Effektiv konditions- och kaloriförbränning.',
+    intervals:[
+      {phase:'Uppvärmning',  min:5,  speed:'4.0', incline:'0%'},
+      {phase:'Intervall 1',  min:2,  speed:'5.5', incline:'10%'},
+      {phase:'Vila',         min:2,  speed:'3.5', incline:'1%'},
+      {phase:'Intervall 2',  min:2,  speed:'5.5', incline:'12%'},
+      {phase:'Vila',         min:2,  speed:'3.5', incline:'1%'},
+      {phase:'Intervall 3',  min:2,  speed:'6.0', incline:'12%'},
+      {phase:'Vila',         min:2,  speed:'3.5', incline:'1%'},
+      {phase:'Intervall 4',  min:2,  speed:'6.0', incline:'14%'},
+      {phase:'Vila',         min:2,  speed:'3.5', incline:'1%'},
+      {phase:'Intervall 5',  min:2,  speed:'5.5', incline:'10%'},
+      {phase:'Nedvarvning',  min:5,  speed:'3.5', incline:'0%'},
+    ]
+  },
+  {
+    id:'pyramid',
+    name:'Pyramidlutning',
+    diff:'medium',
+    duration:'35 min',
+    desc:'Lutningen stiger och sänks i pyramid-form. Testar både ben och lungor jämnt.',
+    intervals:[
+      {phase:'Uppvärmning',  min:5,  speed:'4.5', incline:'0%'},
+      {phase:'Steg 1',       min:3,  speed:'5.0', incline:'3%'},
+      {phase:'Steg 2',       min:3,  speed:'5.0', incline:'6%'},
+      {phase:'Steg 3',       min:3,  speed:'5.0', incline:'9%'},
+      {phase:'Topp',         min:4,  speed:'4.5', incline:'12%'},
+      {phase:'Steg 3',       min:3,  speed:'5.0', incline:'9%'},
+      {phase:'Steg 2',       min:3,  speed:'5.0', incline:'6%'},
+      {phase:'Steg 1',       min:3,  speed:'5.0', incline:'3%'},
+      {phase:'Nedvarvning',  min:5,  speed:'3.5', incline:'0%'},
+    ]
+  },
+  {
+    id:'power-walk',
+    name:'Power Walk – Hög lutning',
+    diff:'hard',
+    duration:'30 min',
+    desc:'Maximal lutning i lågt tempo. Enormt effektivt för bakre kedjan och kaloriförbränning.',
+    intervals:[
+      {phase:'Uppvärmning',  min:5,  speed:'4.0', incline:'0%'},
+      {phase:'Power block 1',min:8,  speed:'4.5', incline:'12%'},
+      {phase:'Vila',         min:3,  speed:'3.5', incline:'2%'},
+      {phase:'Power block 2',min:8,  speed:'4.5', incline:'15%'},
+      {phase:'Nedvarvning',  min:6,  speed:'3.5', incline:'0%'},
+    ]
+  },
+  {
+    id:'steady-state',
+    name:'Uthållighet – Lång och lugn',
+    diff:'hard',
+    duration:'60 min',
+    desc:'Kontinuerlig måttlig lutning under lång tid. Bygger aerob bas och mental styrka.',
+    intervals:[
+      {phase:'Uppvärmning',  min:5,  speed:'4.0', incline:'0%'},
+      {phase:'Uthållighet',  min:50, speed:'5.0', incline:'5%'},
+      {phase:'Nedvarvning',  min:5,  speed:'3.5', incline:'0%'},
+    ]
+  },
+];
+
+let tmCur = new Date(); tmCur.setHours(0,0,0,0);
+
+function tmShiftDate(n){tmCur.setDate(tmCur.getDate()+n);renderTreadmill();}
+function tmGoToday(){tmCur=new Date();tmCur.setHours(0,0,0,0);renderTreadmill();}
+
+// Treadmill sessions stored separately: {dateKey: {programId, completedAt}}
+// But also mirrored into main sessions[] for log+stats
+let tmDone = ld('tmDone', {}); // {dateKey+programId: true/false}
+
+function tmKey(dateKey, programId){return dateKey+'|'+programId;}
+
+function renderTreadmill(){
+  const dateKey = dk(tmCur);
+  const dayName = DAYS[tmCur.getDay()];
+  const isToday = dateKey === dk(new Date());
+  document.getElementById('tm-date-lbl').textContent =
+    `${dayName}, ${fmtDate(tmCur)}${isToday?' — Idag':''}`;
+
+  // Programs grid
+  let html='';
+  TM_PROGRAMS.forEach(p=>{
+    const key = tmKey(dateKey, p.id);
+    const done = tmDone[key] === true;
+    const diffClass = {easy:'diff-easy',medium:'diff-medium',hard:'diff-hard'}[p.diff];
+    const diffLabel = {easy:'Lätt',medium:'Medel',hard:'Tuff'}[p.diff];
+
+    let rows = p.intervals.map(iv=>
+      `<tr><td>${iv.phase}</td><td>${iv.min} min</td>
+       <td class="tm-speed">${iv.speed} km/h</td>
+       <td class="tm-incline">${iv.incline}</td></tr>`
+    ).join('');
+
+    html+=`<div class="tm-card">
+      <div class="tm-card-head">
+        <div>
+          <div class="tm-card-name">${p.name}</div>
+          <div class="tm-card-meta">${p.duration} · ${p.desc}</div>
+        </div>
+        <span class="tm-card-diff ${diffClass}">${diffLabel}</span>
+      </div>
+      <div class="tm-card-body">
+        <table class="tm-interval-table">
+          <thead><tr><th>Fas</th><th>Tid</th><th>Hastighet</th><th>Lutning</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+      <div class="tm-card-footer">
+        <div class="tm-done-toggle">
+          <button class="tm-done-btn yes ${done?'active':''}" onclick="setTmDone('${dateKey}','${p.id}',true)">Utfört ✓</button>
+          <button class="tm-done-btn no ${!done?'active':''}" onclick="setTmDone('${dateKey}','${p.id}',false)">Ej utfört</button>
+        </div>
+        ${done?`<span class="tm-log-note">✓ Loggat i dagbok</span>`:''}
+      </div>
+    </div>`;
+  });
+  document.getElementById('tm-programs').innerHTML = html;
+
+  // History
+  renderTmHistory();
+}
+
+function setTmDone(dateKey, programId, val){
+  const key = tmKey(dateKey, programId);
+  const wasAlreadyDone = tmDone[key] === true;
+  tmDone[key] = val;
+  sv('tmDone', tmDone);
+
+  if(val && !wasAlreadyDone){
+    // Auto-log into sessions
+    const prog = TM_PROGRAMS.find(p=>p.id===programId);
+    if(prog) logTreadmillSession(dateKey, prog);
+  } else if(!val && wasAlreadyDone){
+    // Remove from session log
+    unlogTreadmillSession(dateKey, programId);
+  }
+
+  renderTreadmill();
+  if(val) showToast(`${TM_PROGRAMS.find(p=>p.id===programId)?.name} loggat ✓`);
+}
+
+function logTreadmillSession(dateKey, prog){
+  // Get or create session for that date
+  const existing = sessions[dateKey] ? JSON.parse(JSON.stringify(sessions[dateKey])) : {
+    exercises:[], notes:'', type:'Kondition', muscles:['Kondition'], savedAt:''
+  };
+  if(!existing.muscles) existing.muscles=[];
+  if(!existing.muscles.includes('Kondition')) existing.muscles.push('Kondition');
+
+  // Add treadmill exercise entry — use speed range as "weight" for stats progression
+  const speeds = prog.intervals.filter(iv=>iv.phase!=='Uppvärmning'&&iv.phase!=='Nedvarvning'&&iv.phase!=='Vila').map(iv=>parseFloat(iv.speed));
+  const maxSpeed = speeds.length ? Math.max(...speeds) : 0;
+  const maxIncline = prog.intervals.reduce((m,iv)=>Math.max(m,parseFloat(iv.incline)),0);
+
+  // Remove any existing entry for this program to avoid duplicates
+  existing.exercises = (existing.exercises||[]).filter(e=>e._tmId !== prog.id);
+
+  existing.exercises.push({
+    name: `Gåband – ${prog.name}`,
+    reps: prog.duration,
+    weight: maxSpeed,   // max speed used for stats progression chart
+    _tmId: prog.id,
+    _tmIncline: maxIncline,
+    done: true
+  });
+
+  const t = new Date().toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'});
+  existing.savedAt = t;
+  sessions[dateKey] = existing;
+  sv('sess3', sessions);
+}
+
+function unlogTreadmillSession(dateKey, programId){
+  if(!sessions[dateKey]) return;
+  sessions[dateKey].exercises = (sessions[dateKey].exercises||[]).filter(e=>e._tmId !== programId);
+  if(sessions[dateKey].exercises.length===0 && !sessions[dateKey].notes){
+    delete sessions[dateKey];
+  }
+  sv('sess3', sessions);
+}
+
+function renderTmHistory(){
+  // Show last 10 completed treadmill sessions
+  const entries = Object.entries(tmDone)
+    .filter(([k,v])=>v===true)
+    .map(([k])=>{
+      const [dateKey, progId] = k.split('|');
+      const prog = TM_PROGRAMS.find(p=>p.id===progId);
+      return {dateKey, prog};
+    })
+    .filter(e=>e.prog)
+    .sort((a,b)=>b.dateKey.localeCompare(a.dateKey))
+    .slice(0,10);
+
+  if(!entries.length){
+    document.getElementById('tm-history').innerHTML='<div style="color:var(--faded);font-style:italic;padding:10px 0;font-size:13px;">Inga gåbandspass loggade ännu.</div>';
+    return;
+  }
+  document.getElementById('tm-history').innerHTML = entries.map(e=>{
+    const d = parseLocal(e.dateKey);
+    const diffLabel = {easy:'Lätt',medium:'Medel',hard:'Tuff'}[e.prog.diff];
+    return `<div class="tm-hist-row">
+      <div><div class="tm-hist-date">${d.getDate()} ${MONTHS[d.getMonth()]}</div><div style="font-size:11px;color:var(--faded);">${DAYS[d.getDay()]}</div></div>
+      <div><div class="tm-hist-name">${e.prog.name}</div><div style="font-size:11px;color:var(--faded);">${diffLabel}</div></div>
+      <div style="font-size:13px;color:var(--ink3);">${e.prog.duration}</div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════
+//  APPLE HEALTH IMPORT
+// ═══════════════════════════
+
+let importedWorkouts = []; // parsed workouts waiting to be imported
+
+function initImportPage(){
+  // Set up file input listener (once)
+  const inp = document.getElementById('import-file-input');
+  inp.onchange = e => { if(e.target.files[0]) parseHealthXML(e.target.files[0]); };
+
+  // Drag-and-drop
+  const dz = document.getElementById('import-dropzone');
+  dz.ondragover = e => { e.preventDefault(); dz.classList.add('drag-over'); };
+  dz.ondragleave = () => dz.classList.remove('drag-over');
+  dz.ondrop = e => {
+    e.preventDefault(); dz.classList.remove('drag-over');
+    const f = e.dataTransfer.files[0];
+    if(f) parseHealthXML(f);
+  };
+}
+
+function parseHealthXML(file){
+  const progress = document.getElementById('import-progress');
+  const bar = document.getElementById('import-progress-bar');
+  const txt = document.getElementById('import-progress-text');
+  progress.style.display = 'block';
+  bar.style.width = '10%';
+  txt.textContent = 'Läser fil…';
+
+  const reader = new FileReader();
+  reader.onprogress = e => {
+    if(e.lengthComputable) bar.style.width = Math.round(10 + (e.loaded/e.total)*50) + '%';
+  };
+  reader.onload = e => {
+    bar.style.width = '60%';
+    txt.textContent = 'Tolkar XML…';
+    setTimeout(() => {
+      try {
+        const parser = new DOMParser();
+        const xml = parser.parseFromString(e.target.result, 'text/xml');
+        bar.style.width = '80%';
+        txt.textContent = 'Filtrerar promenader…';
+        setTimeout(() => extractWorkouts(xml, bar, txt, progress), 30);
+      } catch(err) {
+        txt.textContent = 'Fel: ' + err.message;
+        bar.style.width = '100%';
+        bar.style.background = 'var(--red)';
+      }
+    }, 30);
+  };
+  reader.readAsText(file);
+}
+
+// Apple Health workout type codes for walking
+const WALK_TYPES = [
+  'HKWorkoutActivityTypeWalking',
+  'HKWorkoutActivityTypeHiking',
+];
+
+function extractWorkouts(xml, bar, txt, progress){
+  const workoutNodes = xml.querySelectorAll('Workout');
+  const found = [];
+
+  workoutNodes.forEach(node => {
+    const type = node.getAttribute('workoutActivityType') || '';
+    if(!WALK_TYPES.some(t => type.includes(t))) return;
+
+    const startStr = node.getAttribute('startDate') || '';
+    const endStr   = node.getAttribute('endDate') || '';
+    const durStr   = node.getAttribute('duration') || '0';
+    const durUnit  = node.getAttribute('durationUnit') || 'min';
+
+    // Parse date
+    const startDate = new Date(startStr);
+    if(isNaN(startDate.getTime())) return;
+
+    const dateKey = dk(startDate);
+    const timeStr = startDate.toLocaleTimeString('sv-SE', {hour:'2-digit', minute:'2-digit'});
+
+    // Duration in minutes
+    let durationMin = parseFloat(durStr);
+    if(durUnit === 's') durationMin = Math.round(durationMin / 60);
+    else durationMin = Math.round(durationMin);
+
+    // Distance — look for WorkoutStatistics or metadata
+    let distanceM = 0;
+    node.querySelectorAll('WorkoutStatistics').forEach(stat => {
+      const qty = stat.getAttribute('type') || '';
+      if(qty.includes('DistanceWalkingRunning') || qty.includes('Distance')) {
+        const val = parseFloat(stat.getAttribute('sum') || stat.getAttribute('average') || '0');
+        const unit = stat.getAttribute('unit') || '';
+        if(unit === 'km') distanceM = val;
+        else if(unit === 'm') distanceM = val / 1000;
+        else distanceM = val; // assume km
+      }
+    });
+
+    // Also check direct distance attribute
+    if(!distanceM) {
+      const distAttr = parseFloat(node.getAttribute('totalDistance') || '0');
+      if(distAttr > 0) {
+        const distUnit = node.getAttribute('totalDistanceUnit') || 'km';
+        distanceM = distUnit === 'm' ? distAttr / 1000 : distAttr;
+      }
+    }
+
+    const isHike = type.includes('Hiking');
+    const name = isHike ? 'Vandring' : 'Promenad';
+
+    found.push({
+      dateKey,
+      timeStr,
+      name,
+      durationMin,
+      distanceKm: Math.round(distanceM * 100) / 100,
+      startDate,
+      type,
+      selected: true,
+      alreadyImported: !!sessions[dateKey]?.exercises?.find(e=>e._ahImport && e._ahDate===startStr)
+    });
+  });
+
+  // Sort newest first
+  found.sort((a,b) => b.startDate - a.startDate);
+
+  bar.style.width = '100%';
+  txt.textContent = `Hittade ${found.length} promenader.`;
+  setTimeout(() => { progress.style.display = 'none'; }, 800);
+
+  importedWorkouts = found;
+  renderImportResults();
+}
+
+function renderImportResults(){
+  const wrap = document.getElementById('import-results-wrap');
+  const summary = document.getElementById('import-summary');
+
+  if(!importedWorkouts.length){
+    summary.style.display = 'block';
+    document.getElementById('import-summary-title').textContent = 'Inga promenader hittades';
+    document.getElementById('import-summary-sub').textContent = 'Kontrollera att du valt rätt fil (export.xml från Apple Health).';
+    summary.style.background = 'rgba(184,58,42,0.06)';
+    summary.style.borderColor = 'rgba(184,58,42,0.2)';
+    document.getElementById('import-summary-title').style.color = 'var(--red)';
+    wrap.style.display = 'none';
+    return;
+  }
+
+  summary.style.display = 'block';
+  summary.style.background = 'rgba(42,106,58,0.08)';
+  summary.style.borderColor = 'rgba(42,106,58,0.2)';
+  document.getElementById('import-summary-title').style.color = 'var(--green)';
+  document.getElementById('import-summary-title').textContent = `${importedWorkouts.length} promenader hittades`;
+  const already = importedWorkouts.filter(w=>w.alreadyImported).length;
+  document.getElementById('import-summary-sub').textContent =
+    `Välj vilka du vill importera.${already ? ` ${already} verkar redan importerade (markerade i grått).` : ''}`;
+
+  wrap.style.display = 'block';
+  renderImportRows();
+}
+
+function renderImportRows(){
+  const container = document.getElementById('import-results');
+  const selected = importedWorkouts.filter(w=>w.selected).length;
+  document.getElementById('import-count-label').textContent = `${selected} av ${importedWorkouts.length} valda`;
+
+  container.innerHTML = importedWorkouts.map((w,i) => {
+    const d = w.startDate;
+    const dateDisp = `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+    const dayDisp = DAYS[d.getDay()];
+    const dist = w.distanceKm > 0 ? `${w.distanceKm} km` : '—';
+    const dur = w.durationMin > 0 ? `${w.durationMin} min` : '—';
+    const dimmed = w.alreadyImported ? 'style="opacity:0.5"' : '';
+    return `<div class="import-result-row" ${dimmed}>
+      <div><div style="font-size:13px;font-weight:600;">${dateDisp}</div><div style="font-size:11px;color:var(--faded);">${dayDisp} ${w.timeStr}</div></div>
+      <div style="font-family:var(--serif);font-size:13px;font-weight:700;">${w.name}${w.alreadyImported?' <span style="font-size:10px;color:var(--faded);font-family:var(--body);font-weight:400;">(importerad)</span>':''}</div>
+      <div><span class="dist-badge">${dist}</span></div>
+      <div><span class="dur-badge">${dur}</span></div>
+      <div><input type="checkbox" class="import-check" ${w.selected?'checked':''} onchange="toggleImportRow(${i},this.checked)"></div>
+    </div>`;
+  }).join('');
+}
+
+function toggleImportRow(i, val){
+  importedWorkouts[i].selected = val;
+  const selected = importedWorkouts.filter(w=>w.selected).length;
+  document.getElementById('import-count-label').textContent = `${selected} av ${importedWorkouts.length} valda`;
+  document.getElementById('import-select-all').checked = selected === importedWorkouts.length;
+}
+
+function toggleSelectAll(val){
+  importedWorkouts.forEach(w=>w.selected=val);
+  renderImportRows();
+}
+
+function importSelected(){
+  const toImport = importedWorkouts.filter(w=>w.selected);
+  if(!toImport.length){ showToast('Välj minst en promenad'); return; }
+
+  let count = 0;
+  toImport.forEach(w => {
+    const existing = sessions[w.dateKey]
+      ? JSON.parse(JSON.stringify(sessions[w.dateKey]))
+      : { exercises:[], notes:'', type:'Hemma', muscles:['Kondition'], savedAt:'' };
+
+    if(!existing.muscles) existing.muscles = [];
+    if(!existing.muscles.includes('Kondition')) existing.muscles.push('Kondition');
+
+    // Avoid exact duplicates
+    const alreadyThere = existing.exercises.find(e =>
+      e._ahDate === w.startDate.toISOString()
+    );
+    if(alreadyThere) return;
+
+    existing.exercises.push({
+      name: w.name,
+      reps: w.durationMin > 0 ? `${w.durationMin} min` : '',
+      minutes: w.durationMin || '',
+      weight: '',
+      done: true,
+      _ahImport: true,
+      _ahDate: w.startDate.toISOString(),
+      _ahDist: w.distanceKm,
+    });
+
+    existing.savedAt = new Date().toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'});
+    sessions[w.dateKey] = existing;
+    w.alreadyImported = true;
+    w.selected = false;
+    count++;
+  });
+
+  sv('sess3', sessions);
+  renderImportRows();
+  showToast(`${count} promenader importerade ✓`);
+}
+
+function clearImport(){
+  importedWorkouts = [];
+  document.getElementById('import-results-wrap').style.display = 'none';
+  document.getElementById('import-summary').style.display = 'none';
+  document.getElementById('import-progress').style.display = 'none';
+  document.getElementById('import-file-input').value = '';
+}
+
+// ═══════════════════════════
+//  PROGRAM
+// ═══════════════════════════
+let ep=[];
+function renderProgram(){ep=JSON.parse(JSON.stringify(program));buildPUI();}
+function buildPUI(){
+  let h='';
+  ep.forEach((day,di)=>{
+    h+=`<div class="prog-card"><div class="prog-hd"><span class="prog-day-name">${day.day}</span>
+      <select class="ptyp-sel" onchange="ep[${di}].type=this.value">
+        <option ${day.type==='Gym'?'selected':''}>Gym</option>
+        <option ${day.type==='Hemma'?'selected':''}>Hemma</option>
+        <option ${day.type==='Vila'?'selected':''}>Vila</option>
+      </select></div><div class="prog-body">`;
+    day.exercises.forEach((ex,ei)=>{
+      h+=`<div class="prog-ex-row">
+        <input class="pinp" value="${esc(ex.name)}" placeholder="Övning" oninput="ep[${di}].exercises[${ei}].name=this.value">
+        <input class="pinp" value="${esc(ex.reps)}" placeholder="Reps/tid" oninput="ep[${di}].exercises[${ei}].reps=this.value">
+        <button class="del-btn" onclick="delPEx(${di},${ei})">×</button>
+      </div>`;
+    });
+    h+=`<button class="add-pex" onclick="addPEx(${di})">+ Lägg till övning</button></div></div>`;
+  });
+  document.getElementById('prog-editor').innerHTML=h;
+}
+function addPEx(di){ep[di].exercises.push({name:'',reps:''});buildPUI();}
+function delPEx(di,ei){ep[di].exercises.splice(ei,1);buildPUI();}
+function saveProgram(){program=JSON.parse(JSON.stringify(ep));sv('prog3',program);showToast('Program sparat ✓');}
+
+// ═══════════════════════════
+//  TOAST
+// ═══════════════════════════
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400);}
+
+// INIT
+renderDiary();
+
+// Hide splash screen after short delay
+window.addEventListener('load',()=>{
+  setTimeout(()=>{
+    const splash=document.getElementById('pwa-splash');
+    if(splash){
+      splash.classList.add('hidden');
+      setTimeout(()=>splash.remove(),700);
+    }
+  },900);
+});
+</script>
+</body>
+</html>
